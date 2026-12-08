@@ -1,0 +1,153 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 Ramon Rocha Moreira
+     SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xupedal: an embedded multi-effects rig on a Raspberry Pi 5</title>
+<meta name="description" content="Xupedal turns a Raspberry Pi 5 and a USB audio interface into a guitar multi-effects rig: a C++ engine, built-in effects, neural captures and cabinet IRs, any NAM capture as a pedal, played from a browser on your laptop or phone. Free software (GPL-3.0).">
+<meta property="og:title" content="Xupedal">
+<meta property="og:description" content="An embedded multi-effects rig on a Raspberry Pi 5. Load any NAM capture as a pedal.">
+<meta property="og:image" content="media/board.png">
+<meta name="theme-color" content="#07090D">
+<link rel="icon" href="media/icon.png">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+
+<header class="top">
+  <a class="logo" href="#">XUPEDAL</a>
+  <nav>
+    <a href="#captures">Captures</a>
+    <a href="#features">Features</a>
+    <a href="#install">Install</a>
+  </nav>
+  <div class="top-r">
+    <span class="mono dim">v0.1.0 · GPL-3.0</span>
+    <a class="btn" href="https://github.com/xurihouse/xupedal">Source ↗</a>
+  </div>
+</header>
+
+<main>
+
+<section class="hero wrap">
+  <p class="eyebrow">Raspberry Pi 5 · 48 kHz · 64-sample blocks · open source</p>
+  <h1>An embedded multi-effects rig on a Raspberry Pi&nbsp;5</h1>
+  <p class="lead">Plug in your guitar, build a pedalboard from your phone or laptop, and load any NAM capture as a pedal.
+    The audio runs in a C++ engine on the Pi at 48&nbsp;kHz with 1.3&nbsp;ms blocks.</p>
+  <div class="cta">
+    <a class="btn btn-on" href="#install">Install it</a>
+    <a class="btn" href="https://github.com/xurihouse/xupedal">Source code ↗</a>
+    <ul class="soon">
+      <li><b>SOON</b> Desktop version</li>
+      <li lang="pt"><b>EM BREVE</b> Disponível em Português</li>
+    </ul>
+  </div>
+  <img class="hero-img" src="media/board.png" width="2315" height="1150"
+       alt="Xupedal on a laptop (the Board: pedals patched with cables) and on a phone (the same board as a list)">
+</section>
+
+<section class="wrap" id="captures">
+  <div class="panel captures">
+    <div class="cap-text">
+      <p class="eyebrow"><span class="tag tag-user">USER</span> Bring your own captures</p>
+      <h2>Any NAM capture becomes a pedal</h2>
+      <p>Neural Amp Modeler captures of pedals and amps (your own, or one of the many free ones on
+        <a href="https://www.tone3000.com">TONE3000</a>) turn into pedals on your board, right from the browser.</p>
+      <ol class="steps">
+        <li><b>Upload</b> a <code>.nam</code> file: Library → New pedal…</li>
+        <li><b>Name it</b>, and it's in the Library like any built-in pedal.</li>
+        <li><b>Add settings:</b> more captures of the same gear (drive low, drive high…).</li>
+        <li><b>Pick them with a knob</b> on the pedal, two to six positions.</li>
+      </ol>
+      <p class="note">The Pi checks every file first: 48&nbsp;kHz, plays cleanly, light enough for real time.</p>
+    </div>
+    <img class="cap-img" src="media/captures.png" alt="Making a pedal from uploaded captures">
+  </div>
+</section>
+
+<section class="wrap" id="video">
+  <p class="eyebrow">See it run</p>
+  <div class="panel video">
+    <video src="media/xupedal.mp4" poster="media/xupedal-poster.jpg" autoplay muted loop playsinline></video>
+  </div>
+</section>
+
+<section class="wrap" id="features">
+  <p class="eyebrow">What's inside</p>
+  <h2>A real board, in a browser</h2>
+  <div class="cards">
+    <article class="card" style="--k:#FF8A3D">
+      <p class="kind">BOARD</p><h3>Patch it like a real board</h3>
+      <p>Drag pedals anywhere, join them with cables, switch them on and off. The signal follows the cables.</p>
+    </article>
+    <article class="card" style="--k:#2DD4BF">
+      <p class="kind">FILTER <span class="tag">THEORY</span></p><h3>See what each effect does</h3>
+      <p>Every pedal has its own view: the EQ curve, the wave going in and out, the spectrum, and how the effect works.</p>
+    </article>
+    <article class="card" style="--k:#C8956B">
+      <p class="kind">AMP &amp; CAB <span class="tag">CAPTURE</span></p><h3>Neural captures built in</h3>
+      <p>A TS9, a Centaur, a RAT and a JCM800, played by NeuralAmpModelerCore. Each runs Full or Lite, to save CPU.</p>
+    </article>
+    <article class="card" style="--k:#E3CFA6">
+      <p class="kind">CAB</p><h3>Cabinet impulse responses</h3>
+      <p>A Mesa cabinet through hundreds of mics and positions (God's Cab), by fast convolution.</p>
+    </article>
+    <article class="card" style="--k:#F5D547">
+      <p class="kind">STAGE</p><h3>Presets and a Stage screen</h3>
+      <p>Save boards as presets, put your favourites on Stage: big buttons, a lock, a tuner, made for playing live.</p>
+    </article>
+    <article class="card" style="--k:#A78BFA">
+      <p class="kind">PHONE</p><h3>Made for the phone too</h3>
+      <p>A full phone layout, also as a Home Screen app: the board as a list, every knob a finger away.</p>
+    </article>
+    <article class="card" style="--k:#3DDC84">
+      <p class="kind">CPU</p><h3>Knows the Pi's limits</h3>
+      <p>Every effect and capture is timed on your Pi; a meter shows the load and stops a board before it would click.</p>
+    </article>
+    <article class="card" style="--k:#4DA3FF">
+      <p class="kind">20 EFFECTS</p><h3>And the classics</h3>
+      <p>Boost, compressor, overdrive, TS drive, distortion, fuzz, EQ, chorus, flanger, phaser, vibrato, tremolo, delay, reverb, cab sim.</p>
+    </article>
+  </div>
+</section>
+
+<section class="wrap" id="install">
+  <div class="two">
+    <div class="panel">
+      <p class="eyebrow">What you need</p>
+      <ul class="need">
+        <li><b>Raspberry Pi 5</b> with Raspberry Pi OS 64-bit (bookworm), on your Wi-Fi</li>
+        <li><b>USB audio interface</b> with an instrument input (tested: Focusrite Scarlett Solo 3rd gen, 16i16 4th gen)</li>
+        <li><b>Headphones</b> or an amp or monitors on its output</li>
+        <li>Optional: NAM captures and the free God's Cab IRs (the guide says where)</li>
+      </ul>
+    </div>
+    <div class="panel">
+      <p class="eyebrow">Install</p>
+      <ol class="steps">
+        <li>On the Pi, in a terminal:
+<pre><code>git clone https://github.com/xurihouse/xupedal ~/xupedal
+cd ~/xupedal
+sh deploy/install.sh</code></pre></li>
+        <li>On your phone or laptop, open <code>http://raspberrypi.local:8000</code></li>
+        <li>Pick your interface in Settings → Devices, and play.</li>
+      </ol>
+      <p class="note">Captures, IRs, updates and troubleshooting:
+        <a href="https://github.com/xurihouse/xupedal#readme">the full install guide ↗</a></p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="wrap foot">
+  <span class="logo small">XUPEDAL</span>
+  <span>© 2026 Ramon Rocha Moreira · <a href="https://github.com/xurihouse/xupedal/blob/main/LICENSE">GPL-3.0-or-later</a>
+    · <a href="https://github.com/xurihouse/xupedal/blob/main/THIRD_PARTY.md">Credits</a>
+    · Code written with Claude Code · <a href="https://github.com/xurihouse/xupedal">Source</a></span>
+</footer>
+
+</body>
+</html>

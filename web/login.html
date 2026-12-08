@@ -1,0 +1,32 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 Ramon Rocha Moreira
+     SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Xupedal">
+<link rel="apple-touch-icon" href="/static/icon-180.png">
+<link rel="manifest" href="/static/manifest.webmanifest">
+<title>Xupedal · login</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="login">
+  <form class="panel" method="post" action="/login">
+    <span class="logo">XUPEDAL</span>
+    <span class="eyebrow">WEB LAB V0</span>
+    <input type="password" name="password" placeholder="Password" aria-label="Password" autofocus required>
+    <input type="hidden" name="next" id="next" value="">
+    <span class="wrong" id="wrong" hidden>Wrong password.</span>
+    <button type="submit">Enter</button>
+  </form>
+</div>
+<script>
+  if (location.search.includes('wrong')) document.getElementById('wrong').hidden = false;
+  if (location.search.includes('next=stage')) document.getElementById('next').value = 'stage';
+</script>
+</body>
+</html>

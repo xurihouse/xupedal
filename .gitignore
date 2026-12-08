@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+cpp/build/
+board.json
+board.tmp
+riffs/
+irs/
+*.wav
+
+# Neural captures (TONE3000 licence: play and record only, never upload or share)
+nam/
+*.nam

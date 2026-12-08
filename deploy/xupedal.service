@@ -1,0 +1,34 @@
+# Xupedal Web lab as a system service: starts at boot, restarts if it stops.
+# A template: deploy/install-service.sh fills in the user, group and folder
+# (the user who runs it and the repo folder) and installs it.
+# Optional settings in /etc/xupedal.env (root only, mode 600, never in git),
+# e.g. the login page: XUPEDAL_LOGIN=1 and XUPEDAL_PASSWORD=...
+[Unit]
+Description=Xupedal Web lab (guitar pedal simulator)
+After=network-online.target sound.target
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=@USER@
+Group=@GROUP@
+SupplementaryGroups=audio
+WorkingDirectory=@DIR@
+EnvironmentFile=-/etc/xupedal.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=@DIR@/.venv/bin/python webapp.py
+# Ctrl+C equivalent: webapp.py saves board.json and stops the engine itself;
+# only if that takes over 20 s is everything killed
+KillSignal=SIGINT
+KillMode=mixed
+TimeoutStopSec=20
+Restart=always
+RestartSec=2
+# what PAM gives the audio group in a login shell (real-time audio thread,
+# locked memory); a service doesn't go through PAM, so it is set here
+LimitRTPRIO=95
+LimitMEMLOCK=infinity
+
+[Install]
+WantedBy=multi-user.target

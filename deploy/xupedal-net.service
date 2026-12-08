@@ -1,0 +1,14 @@
+# At boot: home Wi-Fi if one of the known networks is there, else the Pi's
+# own hotspot (deploy/xupedal-net). Install: see deploy/install-hotspot.sh
+[Unit]
+Description=Xupedal: home Wi-Fi, or the Pi's own hotspot if none is found
+After=NetworkManager.service
+Wants=NetworkManager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/xupedal-net auto
+TimeoutStartSec=120
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,385 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 Ramon Rocha Moreira
+     SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Xupedal">
+<meta name="theme-color" content="#07090D">
+<link rel="apple-touch-icon" href="/static/icon-180.png">
+<link rel="icon" type="image/png" href="/static/icon-180.png">
+<link rel="manifest" href="/static/manifest.webmanifest">
+<script>/* phone layout (phone.js): narrow, or short with touch; Menu choice in this browser wins */
+(function () { var c = 'auto'; try { c = localStorage.getItem('xupedal.layout') || 'auto'; } catch (e) {}
+  var auto = innerWidth < 700 || (innerHeight < 500 && matchMedia('(pointer: coarse)').matches);
+  if (c === 'phone' || (c !== 'desktop' && auto)) document.documentElement.classList.add('phone'); })();</script>
+<title>Xupedal</title>
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/phone.css">
+<script src="/static/settings.js"></script>
+</head>
+<body>
+<div class="app">
+
+<header>
+  <div class="brand">
+    <span class="logo">XUPEDAL</span>
+    <nav class="tabs" aria-label="Main">
+      <a href="#board" data-view="board">Board</a>
+      <a href="#library" data-view="library">Library</a>
+      <a href="#presets" data-view="presets">Presets</a>
+      <a href="#pedal" data-view="pedal">Pedal view</a>
+      <a href="#stage" data-view="stage">Stage</a>
+    </nav>
+  </div>
+  <div class="status">
+    <span id="fmt">48 kHz</span><span id="blk">block 64</span>
+    <span>cpu <b id="load">–</b></span>
+    <span>max <b id="cbmax">–</b></span>
+    <span>dropouts <b id="drops">0</b></span>
+    <span class="live" id="live"><i></i><span id="livetext">connecting</span></span>
+    <span class="tunertag" id="tunertag" hidden title="A tuner is open (Stage): the output is muted">tuner on · muted</span>
+    <button class="btn-mini-ico" id="fullscreen" hidden aria-pressed="false" aria-label="Full screen" title="Full screen (Esc leaves)"><svg class="ico fs-enter" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="ico fs-leave" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button class="btn-mini-ico" id="setbtn" aria-haspopup="menu" aria-expanded="false" aria-controls="setpanel" aria-label="Settings" title="Settings"><svg class="ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6a3.6 3.6 0 1 1 0-7.2 3.6 3.6 0 0 1 0 7.2z"/></svg></button>
+    <a href="/logout" id="logout" hidden>log out</a>
+    <div class="setpanel panel" id="setpanel" hidden role="dialog" aria-label="Settings"></div>
+  </div>
+  <div class="transport" aria-label="Source and listening">
+    <label class="tp-src"><span>Source</span><select id="src" disabled></select></label>
+    <button class="btn-test" id="riffbtn" aria-expanded="false" aria-controls="riffpanel" title="Your riffs: add a file, record, delete">Riffs…</button>
+    <span class="rectag" id="rectag" role="status"></span>
+    <div class="player" id="player" role="group" aria-label="Riff player" hidden>
+      <button class="pl-btn pl-play" id="pl-play" aria-label="Play (Space)" title="Play (Space)"><svg class="ico pl-i-play" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg><svg class="ico pl-i-pause" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor"/></svg></button>
+      <button class="pl-btn" id="pl-stop" aria-label="Stop" title="Stop: back to the start"><svg class="ico" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M5 5h14v14H5z" fill="currentColor"/></svg></button>
+      <div class="pl-bar" id="pl-bar" role="slider" tabindex="0" aria-label="Position in the riff" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" title="Click or drag to jump"><i id="pl-fill"></i><b id="pl-knob"></b></div>
+      <span class="tp-pos" id="srcpos"></span>
+      <button class="pl-btn pl-loop" id="loop" aria-pressed="true" aria-label="Loop" title="Loop: play the riff again at the end"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/></svg></button>
+    </div>
+    <span class="tp-gap"></span>
+    <div class="tp-out" role="group" aria-label="Where you hear the sound">
+      <button class="btn-test tp-iface" id="iface" aria-pressed="true" hidden title="The audio interface's output: on or off (its own knob sets the level)"><i class="tp-dot" aria-hidden="true"></i><span>Interface</span></button>
+      <div class="tp-spk">
+        <button class="btn-mini-ico bv-btn" id="spk" aria-expanded="false" aria-controls="spk-pop" aria-label="This browser: sound off" title="This browser: sound off"><svg class="ico spk-on" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="ico spk-off" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+        <div class="spk-pop panel" id="spk-pop" hidden role="dialog" aria-label="This browser's volume">
+          <div class="eyebrow">THIS BROWSER</div>
+          <div class="bv-row"><button class="btn-mini-ico bv-mute" aria-label="Sound off" title="Sound off"><svg class="ico spk-on" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="ico spk-off" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><input type="range" class="bv-range" min="-48" max="0" step="1" value="-12" aria-label="This browser's volume"><span class="bv-txt">off</span></div>
+          <p class="spk-note">About 0.3 s behind: for listening to riffs and presets, not for playing live. Only this browser; the interface isn't affected.</p>
+        </div>
+      </div>
+    </div>
+    <span class="tp-msg" id="tpmsg" role="status"></span>
+    <div class="riffpanel panel" id="riffpanel" hidden role="dialog" aria-label="Riffs">
+      <div class="rp-head"><span class="eyebrow">RIFFS</span><button class="btn-mini-ico" id="rp-close" aria-label="Close">×</button></div>
+      <section class="rp-sec">
+        <h3>Record the guitar</h3>
+        <div id="rp-rec"></div>
+      </section>
+      <section class="rp-sec">
+        <h3>Add from this device</h3>
+        <div class="rp-recrow"><button class="btn-test" id="rp-upload">Choose a file…</button>
+          <span class="rp-hint">WAV, MP3, FLAC… up to 20 MB; the Pi converts it to 48 kHz mono (at most 3 min).</span></div>
+        <input type="file" id="rp-file" accept="audio/*,.wav,.mp3,.flac" hidden>
+        <p class="rp-msg" id="rp-upmsg"></p>
+      </section>
+      <section class="rp-sec">
+        <h3>Riffs</h3>
+        <div id="rp-list"></div>
+      </section>
+    </div>
+  </div>
+</header>
+
+<section id="view-board" class="view" hidden aria-label="Pedalboard">
+  <div class="preset-bar" aria-label="Preset">
+    <div class="pb-left">
+      <button class="pb-arrow" id="pb-prev" aria-label="Previous preset">‹</button>
+      <div class="pb-name">
+        <div class="eyebrow" id="pb-num">PRESET</div>
+        <button class="pb-pick" id="pb-pick" aria-haspopup="listbox" aria-expanded="false" title="Choose a preset"><span id="pb-title">–</span><span class="pb-caret" aria-hidden="true">▾</span></button>
+        <div class="pb-list panel" id="pb-list" role="listbox" aria-label="Presets" hidden></div>
+      </div>
+      <button class="pb-arrow" id="pb-next" aria-label="Next preset">›</button>
+      <span class="pb-edited" id="pb-edited" hidden title="The board differs from the saved preset">edited</span>
+      <div class="pb-tools">
+        <a class="btn-add" href="#library">+ Add effect from library</a>
+        <button class="btn-tidy" id="tidy" title="Line the pedals up in signal order (only moves them, never changes cables or sound)">Tidy up</button>
+      </div>
+      <span class="pb-warn" id="board-warn" hidden role="status">No complete cable path from Guitar to Output: the output is silent.</span>
+    </div>
+    <div class="pb-right">
+      <button class="btn-line danger" id="pb-revert" hidden title="Back to the last saved version of this preset (drops the changes)">Revert</button>
+      <button class="btn-line" id="pb-new" title="Start a new preset on an empty board">New preset…</button>
+      <button class="btn-line" id="pb-rename" hidden title="Rename this preset">Rename preset…</button>
+      <button class="btn-line" id="pb-saveas">Save as…</button>
+      <button class="btn-save" id="pb-save">Save</button>
+    </div>
+  </div>
+  <div class="board-main">
+    <div class="board-frame" id="board-frame">
+    <div class="board-tools" role="toolbar" aria-label="Board view">
+      <div class="board-modes" role="group" aria-label="Mouse on empty board">
+        <button class="board-tool" id="mode-select" aria-pressed="false" aria-label="Select tool" title="Select: drag on empty board draws a selection box (V)"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 3l14 7-6 2-2 6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
+        <button class="board-tool" id="mode-hand" aria-pressed="true" aria-label="Hand tool" title="Hand: drag on empty board moves it; Shift-drag selects (H)"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.4l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+      <button class="board-tool board-zoom-pc" id="board-zoom-pc" title="Zoom: mouse wheel or pinch (50–200 %). Click: back to 100 %" aria-label="Zoom; click to reset to 100 %">100 %</button>
+      <button class="board-tool" id="board-only" aria-pressed="false" aria-label="Only the board" title="Only the board, full screen (Esc leaves)"><svg class="ico bo-enter" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="ico bo-leave" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+      <button class="board-help" id="board-help" aria-expanded="false" aria-controls="help-pop" title="How the board works" aria-label="How the board works">?</button>
+      <div class="help-pop panel" id="help-pop" hidden role="dialog" aria-label="How the board works">
+        <div class="rp-head"><span class="eyebrow">HOW THE BOARD WORKS</span><button class="btn-mini-ico" id="help-close" aria-label="Close">×</button></div>
+        <dl>
+          <dt>Pedals</dt>
+          <dd><b>Move</b> drag a pedal</dd>
+          <dd><b>Select</b> click a pedal · click empty board to select none · Esc</dd>
+          <dd><b>Next pedal</b> ← → the previous or next pedal (row by row) · ↑ ↓ the row above or below</dd>
+          <dd><b>Select several</b> Shift-drag a box on empty board (or drag, with the Select tool) · Shift- or Ctrl-click adds</dd>
+          <dd><b>Move several</b> drag one of the selected pedals</dd>
+          <dd><b>Remove</b> Del (all selected) · or right-click → Remove from board</dd>
+          <dd><b>Open</b> double-click a pedal · right-click for more</dd>
+          <dt>Knobs</dt>
+          <dd><b>Turn</b> drag up or down · Shift = fine steps</dd>
+          <dd><b>Default</b> double-click the knob</dd>
+          <dt>Cables</dt>
+          <dd><b>Plug</b> drag from an output ball to an input ball</dd>
+          <dd><b>Unplug</b> double-click a ball · or click the cable, then × or Del</dd>
+          <dt>Board</dt>
+          <dd><b>Move around</b> drag empty board (Hand tool, H) · middle button anywhere</dd>
+          <dd><b>Zoom</b> mouse wheel or pinch the trackpad, 50–200 % · click the % to go back to 100 %</dd>
+          <dd><b>Tidy up</b> lines the pedals up in signal order (only moves them)</dd>
+          <dd><b>Guitar</b> click it to choose the source (guitar or a riff)</dd>
+          <dd><b>Presets</b> ← → with no pedal selected: previous or next preset</dd>
+        </dl>
+      </div>
+    <section class="board-wrap" id="board-wrap" aria-label="Pedalboard">
+      <div class="board" id="board">
+        <svg id="cables" width="3200" height="2000" aria-hidden="true"></svg>
+      </div>
+    </section>
+    </div>
+    <aside class="board-aside">
+      <div class="panel sel-panel" id="board-sel"></div>
+      <div class="panel master">
+        <span class="eyebrow">MASTER</span>
+        <div class="meter" id="b-in"><span>IN</span><div class="bar"><div></div></div><span class="val">–</span></div>
+        <div class="meter" id="b-out"><span>OUT</span><div class="bar"><div></div></div><span class="val">–</span></div>
+        <div class="cpu-meter cpu-row" id="pb-cpu" hidden role="meter" aria-label="Estimated CPU load"></div>
+        <span class="path-ok" id="board-ok"></span>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<section id="view-library" class="view" hidden aria-label="Effect library">
+  <div class="lib-head">
+    <div>
+      <h1>Effect library</h1>
+      <p class="sub">Everything Xupedal can run, and everything still to build. Each card says what building it will teach you.</p>
+    </div>
+    <div class="lib-tools">
+      <button class="btn-save" id="lib-new" title="Make a pedal from a neural capture (.nam file) on this device">New pedal…</button>
+      <label class="search">Search
+        <input type="search" id="lib-search" placeholder="fuzz, LFO, all-pass…" autocomplete="off">
+      </label>
+    </div>
+  </div>
+  <div class="lib-filters" id="lib-filters">
+    <button class="lib-ftoggle" id="lib-ftoggle" aria-expanded="false" aria-controls="lib-chips lib-origin-row"
+      title="Show or hide the filters"><svg class="ftri" viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M2 1 L9 5 L2 9 Z"/></svg><span id="filter-label">Filter by type</span><span class="lib-fon" id="lib-fon"></span></button>
+    <div role="group" aria-labelledby="filter-label" id="lib-chips" hidden></div>
+    <div class="origin-row" id="lib-origin-row" hidden role="group" aria-labelledby="origin-label">
+      <span id="origin-label">Origin</span><div id="lib-origins"></div>
+    </div>
+  </div>
+  <div class="lib-grid" id="lib-grid"></div>
+  <div class="toast" id="toast" role="status" hidden></div>
+</section>
+
+<section id="view-presets" class="view" hidden aria-label="Presets">
+  <div class="lib-head">
+    <div>
+      <h1>Presets</h1>
+      <p class="sub">Whole boards saved by name: pedals, positions, cables, knobs, bypass and the cab's IR. Kept in presets/ on the Pi. <span class="mono" id="pr-count"></span></p>
+    </div>
+    <div class="pr-actions">
+      <button class="btn-save" id="pr-new">New preset…</button>
+      <button class="btn-line" id="pr-saveas">Save the current board as a preset…</button>
+      <button class="btn-line" id="pr-import">Import…</button>
+      <button class="btn-line" id="pr-exportall">Export all</button>
+      <input type="file" id="pr-file" accept=".json,application/json" hidden>
+    </div>
+  </div>
+  <p class="pr-msg" id="pr-msg" role="status"></p>
+  <div class="pr-main-grid">
+    <div class="pr-list" id="pr-list" aria-label="Preset list"></div>
+    <aside class="panel pr-detail" id="pr-detail"></aside>
+  </div>
+</section>
+
+<section id="view-pedal" class="view" hidden aria-label="Pedal view">
+<div class="pv-top">
+  <nav class="chain" id="chain" aria-label="Signal chain"></nav>
+  <div class="pv-preset" aria-label="Preset">
+    <button class="pv-arrow" id="pv-prev" aria-label="Previous preset" title="Previous preset">‹</button>
+    <div class="pv-pname"><span class="eyebrow" id="pv-num">PRESET</span><span id="pv-title">–</span></div>
+    <span class="pb-edited" id="pv-edited" hidden title="The board differs from the saved preset">edited</span>
+    <button class="pv-arrow" id="pv-next" aria-label="Next preset" title="Next preset">›</button>
+  </div>
+</div>
+<div class="empty big" id="pedal-empty" hidden>No pedal selected. Add one from the <a href="#library">Library</a> or pick one on the <a href="#board">Board</a>.</div>
+
+<main id="pedal-main">
+  <section class="panel controls" aria-label="Effect controls">
+    <div class="controls-head">
+      <div>
+        <div class="eyebrow" id="eyebrow"></div>
+        <h1 id="fxname">–</h1>
+        <div class="pv-inpreset" id="pv-inpreset"></div>
+        <div class="pv-origin" id="pv-origin"></div>
+      </div>
+      <button class="pill" id="pill"><i></i><span>Engaged</span></button>
+    </div>
+    <div class="cab-select" id="cab-select" hidden></div>
+    <div class="cab-select nam-select" id="nam-select" hidden></div>
+    <div class="knobs" id="knobs"></div>
+    <div class="meters">
+      <div class="meter" id="m-in"><span>IN</span><div class="bar"><div></div></div><span class="val">–</span></div>
+      <div class="meter" id="m-out"><span>OUT</span><div class="bar"><div></div></div><span class="val">–</span></div>
+    </div>
+    <div class="theory" id="theory" hidden>
+      <div class="th-block" id="th-resp-box">
+        <div class="th-head"><span>Frequency response</span><span class="mono">small-signal, before clipping</span></div>
+        <canvas id="th-resp" aria-label="Frequency response, small-signal, before clipping"></canvas>
+        <div class="note muted">Filters, with the gain knobs as plain gains: what a very quiet note gets. The clipper is not an EQ.</div>
+      </div>
+      <div class="th-block" id="th-tr-box">
+        <div class="th-head"><span>Transfer curve</span><span class="mono" id="th-tr-label"></span></div>
+        <canvas id="th-tr" aria-label="Transfer curve, output versus input"></canvas>
+        <div class="th-axis mono" id="th-tr-axis">input: DI level, ±0.1 (guitar peaks ~0.05–0.1) · filters ignored</div>
+        <div class="note muted" id="th-tr-note"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="live-panels" aria-label="Live panels">
+    <div class="panel" id="eq-panel" hidden>
+      <div class="panel-head">
+        <h2>EQ curve · drag a point up or down</h2>
+        <div class="legend"><span>dB · 20 Hz – 20 kHz</span></div>
+      </div>
+      <canvas id="eq-big" aria-label="EQ curve with one draggable point per band"></canvas>
+      <div class="note muted">Seven peaking biquads (Audio EQ Cookbook, Q 1.41 = one octave wide) in series: their dB add up, Level on top. Shift = fine · double-click a point = 0 dB.</div>
+    </div>
+    <div class="panel" id="cab-resp-panel" hidden>
+      <div class="panel-head">
+        <h2>Frequency response · what the cab does to your tone</h2>
+        <div class="legend"><span class="out" id="cab-curve"></span></div>
+      </div>
+      <canvas id="cab-resp"></canvas>
+      <div class="note muted">Measured from the loaded IR file. 0 dB (brighter line) = the cab's loudest frequency; grid every 10 dB.</div>
+    </div>
+    <div class="cab-pair" id="cab-pair" hidden>
+      <div class="panel">
+        <div class="panel-head"><h2>Impulse response · the cab's fingerprint</h2><div class="legend"><span>first 10 ms</span></div></div>
+        <canvas id="cab-ir"></canvas>
+        <div class="note muted">One click played through the real cab and recorded with the chosen mic. Every guitar sample gets "stamped" with this shape and added up: that is convolution.</div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>Under the hood</h2></div>
+        <div class="hood" id="cab-hood"></div>
+        <div class="note muted">Direct convolution: every IR sample is one multiply-add per guitar sample.</div>
+      </div>
+    </div>
+    <div class="panel live-chart" id="scope-panel">
+      <div class="panel-head">
+        <div class="ph-title"><h2 id="scope-title">Waveform · in vs out</h2><span class="held-badge" id="scope-held" hidden></span></div>
+        <div class="legend"><span id="scope-lin">- - input</span><span class="out" id="scope-lout">── output</span><span>21 ms</span>
+          <span class="zoom" id="scope-zoom" title="Zoom: the waveform is scaled to the loudest of the last second">×1</span>
+          <button class="btn-mini" id="scope-fs" aria-pressed="false" title="Fixed ±1.25 view">Full scale</button>
+          <button class="btn-mini hold" id="scope-hold" data-hold="scope" aria-pressed="false" title="Freeze the waveform; the sound keeps running (H: both panels)">Hold</button></div>
+      </div>
+      <canvas id="scope"></canvas>
+      <div class="note" id="scope-note">dashed amber = digital full scale (±1.0)</div>
+    </div>
+    <div class="panel live-chart" id="spec-panel">
+      <div class="panel-head">
+        <div class="ph-title"><h2 id="spec-title">Spectrum · in vs out</h2><span class="held-badge" id="spec-held" hidden></span></div>
+        <div class="legend"><span id="spec-lin">- - input</span><span class="out" id="spec-lout">── output</span><span>dBFS · 40 Hz – 20 kHz</span>
+          <button class="btn-mini hold" id="spec-hold" data-hold="spec" aria-pressed="false" title="Freeze the spectrum; the sound keeps running (H: both panels)">Hold</button></div>
+      </div>
+      <canvas id="spec"></canvas>
+      <div class="note muted">Peak level per band, Hann window of 4096 samples (85 ms), smoothed in the browser.</div>
+    </div>
+  </section>
+</main>
+</section>
+
+<section id="view-stage" class="view stage" hidden aria-label="Stage">
+  <div class="st-top">
+    <div class="st-status" role="status">
+      <span class="st-live" id="st-live"><i></i><span id="st-engine">connecting</span></span>
+      <span class="st-dropbox" id="st-dropbox">dropouts <b id="st-drops">0</b></span>
+      <span class="st-cpu" id="st-cpu" hidden role="status"></span>
+    </div>
+    <div class="st-actions">
+      <button class="st-btn st-tunerbtn" id="st-tunerbtn" title="Tuner (mutes the output while open)"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 18a8 8 0 0 1 16 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M12 18l4-7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="18" r="2" fill="currentColor"/></svg><span>Tuner</span></button>
+      <button class="st-btn st-lockbtn" id="st-lock" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.2"/></svg><span id="st-lock-txt">Lock</span></button>
+      <button class="st-btn st-exit" id="st-exit" title="Back to the Board">Exit<span class="st-long"> stage</span></button>
+    </div>
+  </div>
+  <div class="st-bar">
+    <div class="st-mode" id="st-mode" role="group" aria-label="Stage mode">
+      <button data-mode="pedals" aria-pressed="true">Pedals</button><button data-mode="presets" aria-pressed="false">Presets</button>
+    </div>
+    <button class="st-btn st-layoutbtn" id="st-layout"><span class="st-layout-ico" id="st-layout-ico" aria-hidden="true"></span><span id="st-layout-txt">Grid</span></button>
+    <div class="st-preset">
+      <button class="st-arrow" id="st-prev" aria-label="Previous preset">‹</button>
+      <div class="st-pname"><span class="st-num" id="st-num">PRESET</span><span class="st-name" id="st-name">–</span>
+        <span class="st-changed" id="st-changed" hidden>changed on stage</span></div>
+      <button class="st-arrow" id="st-next" aria-label="Next preset">›</button>
+    </div>
+  </div>
+  <div class="st-tiles" id="st-tiles"></div>
+  <div class="st-tuner" id="st-tuner" hidden role="dialog" aria-label="Tuner">
+    <div class="tu-top"><span class="tu-muted">TUNER · OUTPUT MUTED</span>
+      <button class="st-btn tu-close" id="tu-close">Close tuner</button></div>
+    <div class="tu-main">
+      <div class="tu-note" id="tu-note"><span id="tu-name">–</span><sub id="tu-oct"></sub></div>
+      <div class="tu-scale" aria-hidden="true">
+        <div class="tu-zone"></div>
+        <div class="tu-ticks"><i class="m"></i><i></i><i class="m"></i><i></i><i class="c"></i><i></i><i class="m"></i><i></i><i class="m"></i></div>
+        <div class="tu-needle" id="tu-needle"></div>
+        <div class="tu-labels"><span>−50</span><span>−25</span><span>0</span><span>+25</span><span>+50</span></div>
+      </div>
+      <div class="tu-read"><span class="tu-flat" id="tu-flat">♭ flat</span><span class="tu-cents" id="tu-cents">play a string</span><span class="tu-sharp" id="tu-sharp">sharp ♯</span></div>
+      <div class="tu-hz" id="tu-hz"></div>
+    </div>
+  </div>
+  <div class="st-lost" id="st-lost" hidden role="alert"><div><b>Connection lost</b><span>Reconnecting to the Web lab…</span></div></div>
+</section>
+</div>
+<div class="dialog" id="dialog" hidden></div>
+<script src="/static/app.js"></script>
+<script src="/static/cab.js"></script>
+<script src="/static/nam.js"></script>
+<script src="/static/theory.js"></script>
+<script src="/static/eq.js"></script>
+<script src="/static/listen.js"></script>
+<script src="/static/riffs.js"></script>
+<script src="/static/icons.js"></script>
+<script src="/static/presets.js"></script>
+<script src="/static/pedal.js"></script>
+<script src="/static/knobs.js"></script>
+<script src="/static/selknob.js"></script>
+<script src="/static/library.js"></script>
+<script src="/static/userpedals.js"></script>
+<script src="/static/nodes.js"></script>
+<script src="/static/board.js"></script>
+<script src="/static/stage.js"></script>
+<script src="/static/cpumeter.js"></script>
+<script src="/static/phone.js"></script>
+</body>
+</html>

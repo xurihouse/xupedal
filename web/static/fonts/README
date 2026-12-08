@@ -1,0 +1,5 @@
+Space Grotesk (Florian Karsten) and JetBrains Mono (JetBrains), latin subset,
+woff2 files from the @fontsource npm packages. Both are licensed under the
+SIL Open Font License 1.1 (https://openfontlicense.org). Served by the Pi so
+the pages look the same without internet (e.g. on the Pi's own hotspot).
+The licence texts: OFL-SpaceGrotesk.txt and OFL-JetBrainsMono.txt.

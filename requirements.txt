@@ -1,0 +1,5 @@
+# Python packages for webapp.py, installed into .venv by deploy/install.sh.
+# numpy and scipy come from apt (python3-numpy, python3-scipy): the venv is
+# created with --system-site-packages.
+fastapi
+uvicorn[standard]

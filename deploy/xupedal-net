@@ -1,0 +1,95 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 Ramon Rocha Moreira
+# SPDX-License-Identifier: GPL-3.0-or-later
+# xupedal-net: home Wi-Fi or the Pi's own hotspot.
+#
+# At boot (xupedal-net.service runs "auto"): if the Pi hasn't joined one of
+# its known Wi-Fi networks within WAIT seconds, it starts the hotspot
+# "xupedal-hotspot" (a NetworkManager profile, network name and password set
+# when it was created; the password lives only in
+# /etc/NetworkManager/system-connections/, root only). On the hotspot the Pi
+# is always 192.168.4.1, so the Web lab is http://192.168.4.1:8000/stage
+# (http://raspberrypi.local:8000/stage works too, on both networks).
+#
+#   sudo xupedal-net status          which network, which address
+#   sudo xupedal-net hotspot         hotspot now, and at every boot until "home"
+#   sudo xupedal-net home            back to the home Wi-Fi (and boot as normal)
+#   sudo xupedal-net test [SECONDS]  hotspot for SECONDS (default 180), then home
+#                                    by itself (keeps running if SSH drops)
+#   sudo xupedal-net auto            what the boot service runs
+set -u
+HOTSPOT=xupedal-hotspot
+IFACE=wlan0
+WAIT=40
+FORCE=/etc/xupedal-force-hotspot
+
+log() { echo "xupedal-net: $*"; logger -t xupedal-net "$*" 2>/dev/null || true; }
+
+current() {    # the connection active on wlan0, if it is connected
+    nmcli -t -f GENERAL.STATE,GENERAL.CONNECTION dev show "$IFACE" 2>/dev/null |
+        awk -F: '$1=="GENERAL.STATE" {ok = ($2 ~ /^100/)} $1=="GENERAL.CONNECTION" {c = $2} END {if (ok) print c}'
+}
+
+hotspot_up() {
+    log "starting the hotspot"
+    nmcli con up "$HOTSPOT" >/dev/null && log "hotspot on: http://192.168.4.1:8000/stage"
+}
+
+home() {
+    log "back to the home Wi-Fi"
+    nmcli con down "$HOTSPOT" >/dev/null 2>&1
+    nmcli dev wifi rescan ifname "$IFACE" >/dev/null 2>&1
+    sleep 3
+    nmcli dev connect "$IFACE" >/dev/null 2>&1 || true    # NetworkManager picks a known network
+    i=0
+    while [ $i -lt 30 ]; do
+        c=$(current)
+        if [ -n "$c" ] && [ "$c" != "$HOTSPOT" ]; then log "on the home Wi-Fi"; return 0; fi
+        sleep 1; i=$((i + 1))
+    done
+    log "no known Wi-Fi found"
+    return 1
+}
+
+case "${1:-status}" in
+    auto)
+        if [ -f "$FORCE" ]; then log "hotspot forced ($FORCE)"; hotspot_up; exit 0; fi
+        i=0
+        while [ $i -lt $WAIT ]; do
+            c=$(current)
+            if [ -n "$c" ] && [ "$c" != "$HOTSPOT" ]; then log "on a known Wi-Fi: no hotspot"; exit 0; fi
+            sleep 1; i=$((i + 1))
+        done
+        log "no known Wi-Fi after ${WAIT} s"
+        hotspot_up
+        ;;
+    hotspot)
+        touch "$FORCE"
+        hotspot_up
+        ;;
+    home)
+        rm -f "$FORCE"
+        home
+        ;;
+    test)
+        secs=${2:-180}
+        if [ "${XUPEDAL_NET_DETACHED:-}" != 1 ]; then
+            # run detached from this terminal, so an SSH session that drops with
+            # the home Wi-Fi doesn't stop the way back
+            systemd-run --quiet --unit="xupedal-net-test-$(date +%s)" --setenv=XUPEDAL_NET_DETACHED=1 "$0" test "$secs"
+            echo "Hotspot for $secs s starting now (SSH over Wi-Fi will drop); back to the home Wi-Fi after that."
+            exit 0
+        fi
+        hotspot_up
+        sleep "$secs"
+        home || hotspot_up                                  # no home Wi-Fi at all: keep the hotspot
+        ;;
+    status)
+        c=$(current)
+        echo "wlan0: ${c:-not connected}$( [ "$c" = "$HOTSPOT" ] && echo ' (the Pi'"'"'s own hotspot)')"
+        ip -4 -o addr show "$IFACE" | awk '{print "address: " $4}'
+        [ -f "$FORCE" ] && echo "hotspot forced at boot ($FORCE): 'sudo xupedal-net home' undoes it"
+        ;;
+    *)
+        sed -n '2,21p' "$0"; exit 2 ;;
+esac
