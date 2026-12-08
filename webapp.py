@@ -136,7 +136,7 @@ def project_info():
 APP = {"name": "Xupedal", "author": "Ramon Rocha Moreira", "year": "2026",
        "license": "GPL-3.0-or-later",
        "source": "https://github.com/xurihouse/xupedal",
-       "website": "https://xurihouse.github.io/xupedal"}
+       "website": "https://xupedal.com"}
 
 
 def about_info():

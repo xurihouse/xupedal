@@ -1,6 +1,6 @@
 # Xupedal
 
-**Website: [xurihouse.github.io/xupedal](https://xurihouse.github.io/xupedal)**
+**Website: [xupedal.com](https://xupedal.com)**
 
 A guitar pedal simulator on a Raspberry Pi 5. Plug a guitar into a USB audio
 interface, then build a pedalboard from your phone or laptop: pick pedals,
