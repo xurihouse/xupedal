@@ -58,9 +58,11 @@ const Pedal* pedal_of(const std::string& type) {
 
 const std::vector<Param> KNOBS = {{"input_db", "dB", "Input", 0.0, -24.0, 12.0},
                                   {"level_db", "dB", "Level", 0.0, -24.0, 12.0}};
-// names without "(capture)": the CAPTURE origin tag already says it
+// names without "(capture)": the CAPTURE origin tag already says it. Names of
+// our own (2026-12-08): brand and model names appear only in the descriptions,
+// which say what was captured
 const EffectInfo TS9 = [] {
-    EffectInfo i{"NamTS9", "TS9", "overdrive", "capture", "TONE3000 · Mad Hatter Amp Lab",
+    EffectInfo i{"NamTS9", "Green Screamer", "overdrive", "capture", "TONE3000 · Mad Hatter Amp Lab",
                  "A neural capture (NAM) of a real Ibanez TS9 Tube Screamer at five knob settings, "
                  "made by Mad Hatter Amp Lab and shared on TONE3000.",
                  "how a neural network (WaveNet) imitates a real pedal",
@@ -68,7 +70,7 @@ const EffectInfo TS9 = [] {
     return i;
 }();
 const EffectInfo CENTAUR = [] {
-    EffectInfo i{"NamCentaur", "Centaur", "overdrive", "capture", "TONE3000 · voncaps",
+    EffectInfo i{"NamCentaur", "Horse OD", "overdrive", "capture", "TONE3000 · voncaps",
                  "A neural capture (NAM) of a real Behringer Centaur Overdrive (a Klon-style "
                  "pedal) at mid and high gain, made by voncaps and shared on TONE3000.",
                  "how a neural network (WaveNet) imitates a real pedal",
@@ -76,7 +78,7 @@ const EffectInfo CENTAUR = [] {
     return i;
 }();
 const EffectInfo JCM800 = [] {
-    EffectInfo i{"NamJCM800", "JCM800", "amp", "capture", "TONE3000 · flaviospanker",
+    EffectInfo i{"NamJCM800", "Brit 800", "amp", "capture", "TONE3000 · flaviospanker",
                  "A neural capture (NAM) of a real Marshall JCM800 amp in British crunch, played through "
                  "its Marshall 1960 cabinet with Celestion V30 speakers, made by flaviospanker and shared on "
                  "TONE3000. Includes cabinet: no cab sim or God's Cab needed after it.",
@@ -89,7 +91,7 @@ const EffectInfo JCM800 = [] {
 // gain on top of the level-matched capture: 5 = matched, ±RAT_VOL_DB at 0 / 10
 constexpr double RAT_VOL_DB = 12.0;
 const EffectInfo RAT = [] {
-    EffectInfo i{"NamRAT", "RAT", "distortion", "capture", "TONE3000 · gloo",
+    EffectInfo i{"NamRAT", "Rodent", "distortion", "capture", "TONE3000 · gloo",
                  "A neural capture (NAM) of a real ProCo RAT 2 at 23 settings of Distortion and Filter, "
                  "made by gloo and shared on TONE3000. The two knobs step between the settings that were "
                  "captured; a higher Filter is darker, as on the real pedal.",

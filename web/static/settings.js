@@ -269,7 +269,7 @@ const CREDITS = [   // [name, link, what it does here, licence]
 ];
 const SOUNDS = [    // not included: each user downloads them (README)
   ['God\'s Cab', 'https://web.archive.org/web/20150325152659/http://www.signalsaudio.com/free/Gods_Cab_1.4.zip', 'free Mesa cabinet impulse responses, by SignalsAudio'],
-  ['TONE3000', 'https://www.tone3000.com', 'neural captures of the TS9, Centaur, RAT and JCM800, by their creators'],
+  ['TONE3000', 'https://www.tone3000.com', 'the built-in neural captures, by their creators'],
 ];
 let aboutData = null, aboutTimer = null;
 function gotAbout(m) { aboutData = m; if (settingsPage === 'about' && !document.getElementById('setpanel').hidden) renderAbout(document.getElementById('setpanel')); }

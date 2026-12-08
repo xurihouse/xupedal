@@ -72,19 +72,19 @@ still works), unzip it and copy the **48 kHz**
 folder's contents into `~/xupedal/irs/`, so you get for example
 `irs/SM57/NO-TS/57_1_inch_cone_near_pres_3.wav` (that one is the default).
 
-### Neural captures (the TS9, Centaur, JCM800 and RAT pedals)
+### Neural captures (the Green Screamer, Horse OD, Brit 800 and Rodent pedals)
 
 These are NAM captures of real pedals from [TONE3000](https://www.tone3000.com)
 (free account). Their licence allows playing and recording only: never upload
 or share the `.nam` files. Download them and put them in `~/xupedal/nam/`
 with these folder and file names:
 
-| Pedal   | Folder         | Files |
-|---------|----------------|-------|
-| TS9     | `nam/TS9/`     | [Ibanez TS9 Tube Screamer](https://www.tone3000.com/tones/ibanez-ts9-tube-screamer-86314): `Ibanez-TS9-D5-T6-L5.nam` (the default) and the other `Ibanez-TS9-D…` files |
-| Centaur | `nam/Centaur/` | [Centaur Overdrive](https://www.tone3000.com/tones/centaur-overdrive--79454): `Centaur OD (mid gain).nam`, `Centaur OD (high gain).nam` |
-| JCM800  | `nam/JCM800/`  | `Jcm800.nam` (Marshall JCM800 amp and cabinet) |
-| RAT     | `nam/RAT/`     | the ProCo Rat 2 "D_F_V" pack: `ProCo Rat 2 - D_F_V - 6_6_6.nam` (the default) and the others |
+| Pedal          | Folder         | Files |
+|----------------|----------------|-------|
+| Green Screamer | `nam/TS9/`     | [Ibanez TS9 Tube Screamer](https://www.tone3000.com/tones/ibanez-ts9-tube-screamer-86314): `Ibanez-TS9-D5-T6-L5.nam` (the default) and the other `Ibanez-TS9-D…` files |
+| Horse OD       | `nam/Centaur/` | [Centaur Overdrive](https://www.tone3000.com/tones/centaur-overdrive--79454): `Centaur OD (mid gain).nam`, `Centaur OD (high gain).nam` |
+| Brit 800       | `nam/JCM800/`  | `Jcm800.nam` (Marshall JCM800 amp and cabinet) |
+| Rodent         | `nam/RAT/`     | the ProCo Rat 2 "D_F_V" pack: `ProCo Rat 2 - D_F_V - 6_6_6.nam` (the default) and the others |
 
 Your **own pedals** from any `.nam` file need no folders: in the app,
 Library → New pedal… (on a laptop or tablet) uploads them. They stay on your Pi.
