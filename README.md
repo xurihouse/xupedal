@@ -138,6 +138,8 @@ convolution (uniformly partitioned, with [FFTW](https://www.fftw.org)).
 
 ## Update
 
+What changed in each version: [CHANGELOG.md](CHANGELOG.md).
+
 ```sh
 cd ~/xupedal
 git pull
