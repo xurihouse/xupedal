@@ -41,11 +41,13 @@ import shutil
 import subprocess
 import time
 from pathlib import Path
+from engine_shm import cpp_tool, THE_PI, WINDOWS
+from paths import DATA
 
 ROOT = Path(__file__).resolve().parent
-USER_DIR = ROOT / "nam" / "user"
+USER_DIR = DATA / "nam" / "user"
 INCOMING = USER_DIR / ".incoming"
-CHECKER = ROOT / "cpp" / "build" / "xupedal-namcheck"
+CHECKER = cpp_tool("xupedal-namcheck")
 
 UPLOAD_MAX = 20 * 1024 * 1024      # bytes (the TONE3000 captures are 0.3-2 MB)
 USER_CPU_CAP_US = 400.0            # per 64-sample block (2026-12-05): ~30 % of the 1333 us budget;
@@ -186,15 +188,17 @@ def check(token, path, original):
         r = subprocess.run([str(CHECKER), str(path)], capture_output=True, text=True, timeout=60)
         c = json.loads(r.stdout.strip().splitlines()[-1])
     except subprocess.TimeoutExpired:
-        return {}, "checking the file took over a minute: far too heavy for the Pi"
+        return {}, f"checking the file took over a minute: far too heavy for {THE_PI}"
     except (OSError, ValueError, IndexError):
         return {}, "the file couldn't be checked (the checker crashed on it): probably not a NAM file"
     if not c.get("ok"):
         return c, str(c.get("why", "not usable")).replace(str(path), Path(original).name)
     c["cost_pct"] = round(c["us_mean"] / BUDGET_US * 100, 1)
-    if c["us_mean"] > USER_CPU_CAP_US:
-        return c, (f"too heavy for the Pi: {c['us_mean']:.0f} µs per block ({c['cost_pct']:.0f} % of the audio budget); "
-                   f"the limit is {USER_CPU_CAP_US:.0f} µs ({USER_CPU_CAP_US / BUDGET_US * 100:.0f} %). "
+    # the cap is the Pi's (its CPU); the desktop refuses only what can't keep up at all
+    cap = BUDGET_US if WINDOWS else USER_CPU_CAP_US
+    if c["us_mean"] > cap:
+        return c, (f"too heavy for {THE_PI}: {c['us_mean']:.0f} µs per block ({c['cost_pct']:.0f} % of the audio budget); "
+                   f"the limit is {cap:.0f} µs ({cap / BUDGET_US * 100:.0f} %). "
                    "A TS9 capture takes about 150 µs.")
     uploads[token] = {"path": str(path), "file": original, "check": c, "t": time.time()}
     return c, None
@@ -203,7 +207,7 @@ def check(token, path, original):
 def take_upload(token):
     u = uploads.pop(str(token or ""), None)
     if not u or not Path(u["path"]).is_file():
-        raise UserPedalError("The uploaded file is gone (over an hour old, or the Pi restarted): choose it again.")
+        raise UserPedalError(f"The uploaded file is gone (over an hour old, or {THE_PI} restarted): choose it again.")
     return u
 
 

@@ -1,0 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Ramon Rocha Moreira
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Xupedal.exe's icon (resource 1: Explorer, the taskbar, the window's title bar).
+// xupedal.ico is made by tools/desktop/make_icon.ps1.
+1 ICON "xupedal.ico"

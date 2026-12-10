@@ -38,12 +38,14 @@ from pathlib import Path
 import numpy as np
 from scipy.io import wavfile
 
+from paths import DATA
+
 ROOT = Path(__file__).resolve().parent
 BUILD = ROOT / "cpp" / "build"
 RENDER = BUILD / "xupedal-render"
 ENGINE = BUILD / "xupedal-engine"
 CHECKER = BUILD / "xupedal-namcheck"
-NAM_DIR = ROOT / "nam"
+NAM_DIR = DATA / "nam"
 
 BLOCK_US = 64 / 48000 * 1e6                # 1333 us: the time one block has
 PER_PEDAL = 0.28                           # % per pedal on the path (the engine's own work)

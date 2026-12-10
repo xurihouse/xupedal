@@ -18,11 +18,83 @@ upload it from the browser (Library → New pedal…), name it, add more capture
 of the same gear as settings and switch between them with a knob. The Pi
 checks each file first (48 kHz, plays cleanly, light enough for real time).
 
+**Also on Windows (beta).** The same app in a window on your PC, through
+your audio interface: see [Windows (beta)](#windows-beta).
+
 Built by Ramon Rocha Moreira, step by step, while learning audio DSP, with
 the code written by Claude Code. Free software under the GNU GPL
 (version 3 or later).
 
-## What you need
+## Windows (beta)
+
+The same pedals, presets and pages as on the Pi, in a window on a Windows PC.
+
+**You need** Windows 10 or 11 (64-bit) and an audio interface with an
+instrument input, ideally with an ASIO driver (see below).
+
+### Download and install
+
+1. Download **[Xupedal-Setup.exe](https://github.com/xurihouse/xupedal/releases/latest/download/Xupedal-Setup.exe)**.
+2. The beta isn't signed with a code-signing certificate yet, so Windows warns
+   twice the first time:
+   - the browser may say the file "isn't commonly downloaded": open the
+     download's menu (…) and choose **Keep**;
+   - when you open it, "Windows protected your PC": click **More info**, then
+     **Run anyway**.
+3. Install it (no administrator rights needed) and open Xupedal from the Start
+   menu or the desktop icon.
+4. In **Settings → Devices**, pick your interface (the entry marked "low
+   latency") and the input the guitar is on.
+
+### Which audio interface works
+
+Xupedal plays your guitar live, so the time from the input to your ears
+matters: under about 10 ms feels immediate, 20 ms feels behind, 40 ms makes
+playing impossible. That time depends on your interface's **driver** more than
+on the interface itself.
+
+- **Works well: interfaces with an ASIO driver.** Most interfaces made for
+  music have one (Focusrite, Behringer UMC, Steinberg, Audient, PreSonus, MOTU,
+  RME, Universal Audio, Native Instruments, Arturia, M-Audio, ...). Install
+  the driver from the maker's website. Xupedal picks the ASIO driver by itself;
+  Settings → Devices marks it "low latency". On a Focusrite Scarlett it takes
+  3.9 ms in and 3.9 ms out.
+- **Slow: interfaces without an ASIO driver** (USB guitar cables, headsets,
+  cheap no-name interfaces, or an interface whose driver isn't installed).
+  Xupedal can then only use Windows audio, marked "slower": typically 20 to
+  50 ms, too slow to play through. A free generic ASIO driver such as
+  [ASIO4ALL](https://asio4all.org) or [FlexASIO](https://github.com/dechamps/FlexASIO)
+  often helps; it shows up like any ASIO driver.
+- The same interface can appear twice (for example "Focusrite USB ASIO" and
+  "Focusrite USB Audio"): choose the ASIO one.
+- **Clicks?** Settings → Devices → **Buffer size**: 128 or 256 samples instead
+  of 64 gives fewer clicks on a slower computer, with a little more delay (on
+  a Scarlett 6/8 ms and 12/14 ms in/out); the sound of the pedals doesn't change.
+- **Other programs** (a browser, Discord) can keep using the interface through
+  Windows audio while Xupedal uses its ASIO driver, on most interfaces: set the
+  interface to 48 kHz in Windows' sound settings (the device's Properties →
+  Advanced). Many ASIO drivers let only one music program use them at a time:
+  close your DAW or other amp simulators first. Without an ASIO driver, Xupedal
+  takes the interface for itself while it's open.
+
+Tested so far: Focusrite Scarlett Solo (3rd gen). Tested another interface?
+Tell us how it went: [open an issue](https://github.com/xurihouse/xupedal/issues).
+
+### Your files on Windows
+
+Presets, riffs, IR files and captures live in **`%APPDATA%\Xupedal`** (paste
+that into File Explorer's address bar). Where this guide says `~/xupedal/irs/`,
+`~/xupedal/nam/` or `~/xupedal/riffs/`, use the `irs`, `nam` and `riffs`
+folders there.
+
+### Update and uninstall
+
+To update, download the new `Xupedal-Setup.exe` and run it; your presets and
+settings stay. To remove Xupedal: Windows Settings → Apps → Xupedal →
+Uninstall. Your files in `%APPDATA%\Xupedal` stay; delete that folder too to
+remove everything.
+
+## What you need (Raspberry Pi)
 
 - A **Raspberry Pi 5** with **Raspberry Pi OS 64-bit (bookworm)**, on your Wi-Fi.
 - A **USB audio interface** with an instrument input. Tested with a Focusrite
@@ -30,7 +102,7 @@ the code written by Claude Code. Free software under the GNU GPL
   interfaces should work.
 - Headphones or an amp/monitors on the interface's output.
 
-## Install
+## Install (Raspberry Pi)
 
 On the Pi, in a terminal (over SSH or on its desktop):
 
@@ -57,12 +129,14 @@ On the Pi, in a terminal (over SSH or on its desktop):
 ## Add the sounds that aren't in this repository
 
 Some pedals use files that can't be shared, so they are not in the repository.
-Each person downloads them for themselves. Xupedal runs without them, but:
-
-- without the IR files, the God's Cab pedal is switched off;
-- without a capture's files, that pedal is left out of the Library, and a
-  preset that uses it loads without it (a warning says so). Don't save over
-  such a preset: once you add the files, it loads whole again.
+Each person downloads them for themselves. Xupedal runs without them: a
+preset that uses a pedal whose files are missing still loads and plays, and
+that pedal shows a red "IR files missing" or "Capture file missing" in place
+of its On button; the sound passes through it unchanged. Its pedal view says
+what to download and where to put it. A capture pedal without its files is
+also left out of the Library. Once the files are in place, press **Look for new
+files** (in the Library, or in that pedal's view): the pedal plays them, no
+restart needed.
 
 ### Cabinet impulse responses (the God's Cab pedal)
 
@@ -88,8 +162,6 @@ with these folder and file names:
 
 Your **own pedals** from any `.nam` file need no folders: in the app,
 Library → New pedal… (on a laptop or tablet) uploads them. They stay on your Pi.
-
-After adding files, restart Xupedal: `sudo systemctl restart xupedal`.
 
 ### Riffs (optional)
 
@@ -119,7 +191,7 @@ follows; Xupedal has no connection to their makers.
 |---|---|---|---|---|
 | Boost | Boost | Clean gain: every sample × 10^(dB/20) | any clean boost | textbook |
 | Overdrive | Overdrive | High-pass, lots of gain into a `tanh` soft clipper, low-pass tone | a generic warm overdrive | textbook soft clipping |
-| TS Drive | Overdrive | The clean signal plus a diode-clipped copy of its mids and highs (only above ~720 Hz gets the gain): keeps the dynamics and the mid hump | the Ibanez TS808/TS9 clipping stage | our analysis of the published circuit (component values from its schematic) |
+| Japanese Drive | Overdrive | The clean signal plus a diode-clipped copy of its mids and highs (only above ~720 Hz gets the gain): keeps the dynamics and the mid hump | the Ibanez TS808/TS9 clipping stage | our analysis of the published circuit (component values from its schematic) |
 | Distortion | Distortion | Filters before and after a hard clipper that chops the wave flat | ProCo RAT, Boss DS-1 | textbook hard clipping |
 | Fuzz | Fuzz | Huge gain into a lopsided, biased clipper (even harmonics, sputter), then a mid-scooped tone | Fuzz Face, EHX Big Muff tone | textbook |
 | Chorus | Modulation | The guitar plus a copy delayed ~12 ms, the delay swept by a slow LFO | classic analog chorus | textbook delay modulation |
@@ -136,7 +208,7 @@ follows; Xupedal has no connection to their makers.
 God's Cab (CAPTURE) applies a real cabinet's impulse response by FFT
 convolution (uniformly partitioned, with [FFTW](https://www.fftw.org)).
 
-## Update
+## Update (Raspberry Pi)
 
 What changed in each version: [CHANGELOG.md](CHANGELOG.md).
 
@@ -164,6 +236,8 @@ sh deploy/install.sh
 - **Clicks or dropouts:** capture pedals cost the most. Settings → Appearance
   → CPU meter (More on a phone) shows how much of the Pi's time the board needs. Set capture pedals to **Lite** in their
   pedal view, or use fewer of them.
+- **Windows: clicks, or other programs lose their sound:** see
+  [Which audio interface works](#which-audio-interface-works).
 - **Scarlett 16i16 (4th gen) makes no sound at all:** this Pi's kernel needs a
   workaround for that interface: `sudo cp deploy/xupedal-scarlett16i16.conf
   /etc/modprobe.d/` and reboot.

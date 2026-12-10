@@ -128,8 +128,13 @@ function connect() {
       p.nam = m.nam;
       renderAll(m.id);
       if (m.id === S.sel && view === 'pedal') renderNam(p);
+    } else if (m.type === 'ir_catalog') {      // "Look for new files": irs/ read again
+      irCatalog = m.ir_catalog;
+    } else if (m.type === 'files_found') {
+      if (window.lffDone) lffDone(m.text);
     } else if (m.type === 'library') {         // a USER pedal was added, changed or deleted
       S.hello.library = m.library;
+      S.hello.missing_files = m.missing_files || [];
       renderAll();
     } else if (m.type === 'upedal_done' || m.type === 'upedal_error' || m.type === 'upedal_usage') {
       gotUserPedalReply(m);                      // userpedals.js
@@ -292,9 +297,10 @@ window.addEventListener('DOMContentLoaded', () => { readColours(); route(); conn
 // ------------------------------------------------------------- full screen
 // The whole page; Esc (or the button) leaves. Safari on Mac still uses the
 // webkit names; iPhone Safari can't put a page in full screen: no button there.
+// The desktop app has none either: its window is maximised instead.
 function setupFullscreen() {
   const d = document, root = d.documentElement, b = $('fullscreen');
-  const can = d.fullscreenEnabled || d.webkitFullscreenEnabled;
+  const can = (d.fullscreenEnabled || d.webkitFullscreenEnabled) && root.dataset.host !== 'desktop';
   const current = () => d.fullscreenElement || d.webkitFullscreenElement;
   if (!can) return;                                     // stays hidden
   b.hidden = false;

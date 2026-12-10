@@ -21,7 +21,9 @@ import re
 import time
 from pathlib import Path
 
-DIR = Path(__file__).resolve().parent / "presets"
+from paths import DATA
+
+DIR = DATA / "presets"
 NAME_MAX = 60
 IMPORT_MAX = 2 * 1024 * 1024         # bytes
 ORDER_FILE = DIR / "order.txt"       # the list order (not a preset: not *.json)

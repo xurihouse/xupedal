@@ -18,7 +18,9 @@ import json
 import os
 from pathlib import Path
 
-BOARD_FILE = Path(__file__).resolve().parent / "board.json"
+from paths import DATA
+
+BOARD_FILE = DATA / "board.json"
 CARD_W, CARD_H = 180, 200        # pedal card size on the board (cards with knobs are up to ~200 px tall)
 BOARD_W, BOARD_H = 3200, 640     # board area: widest a pedal may sit (big screens); the page grows it downwards
 SPOT_W = 1400                    # new pedals are placed within this width, so a laptop sees them
@@ -89,6 +91,7 @@ class Pedal:
         self.ir_file = None
         self.nam_file = None         # capture pedal: its .nam file, relative to nam/
         self.lite = False            # capture pedal: run the file's Lite network (the Lite/Full switch)
+        self.kept = {}               # a capture whose files are missing: its "nam"/"lite", kept for saving
 
     @property
     def params(self):
@@ -101,6 +104,17 @@ class Pedal:
     @property
     def is_cab(self):
         return self.type == "IRCab"
+
+    @property
+    def missing(self):
+        """Files this pedal needs and doesn't have: "ir" (God's Cab, irs/ empty),
+        "nam" (a built-in capture with no file in nam/), else None. The pedal
+        stays on the board as a "files missing" card and the sound passes it."""
+        if self.is_cab and self.ir_file is None:
+            return "ir"
+        if self.info.get("missing"):
+            return "nam"
+        return None
 
     @property
     def is_nam(self):
@@ -179,9 +193,8 @@ class Board:
         if p.is_cab and not (sel and p.select(dict(DEFAULT_SEL, **sel), self.catalog)):
             if not p.select(DEFAULT_SEL, self.catalog):
                 # irs/ is empty (a new install without the God's Cab pack): keep
-                # the choice for when the files arrive; no file, so bypassed
+                # the choice for when the files arrive (p.missing; the sound passes)
                 p.sel = dict(DEFAULT_SEL, **(sel or {}))
-                p.bypass = True
         if p.is_nam and not (nam and p.select_nam(nam)):
             if p.grid and values:             # stepped (RAT): the knobs say which capture
                 p.snap()
@@ -251,6 +264,8 @@ class Board:
                 p["nam"] = fx.nam_file
                 if fx.lite:                   # absent = Full (presets from before the switch)
                     p["lite"] = True
+            elif fx.missing == "nam":
+                p.update(fx.kept)
             pedals.append(p)
         return {"version": 1, "nodes": {"in": self.pos["in"], "out": self.pos["out"]},
                 "pedals": pedals, "cables": [[s, d] for s, d in self.cables.items()]}
@@ -269,7 +284,9 @@ class Board:
         """Build a board from a saved dict (board.json or a preset), forgiving
         old or hand-edited files: unknown effects and knobs are skipped,
         values clamped to their range, a missing IR falls back to the default,
-        a missing capture file to the pedal's default with the pedal bypassed,
+        a missing capture file to the pedal's default with the pedal bypassed;
+        with no IR files at all, or no file for a capture, the pedal stays as it
+        was saved and shows "files missing" (no warning: the card says it),
         cables to pedals that aren't there are dropped. Returns (board, warnings)."""
         b, warn = cls(lib, catalog), []
 
@@ -308,9 +325,11 @@ class Board:
             sel, nam = p.get("ir"), p.get("nam")
             fx = b.new_pedal(t, values, p.get("bypass"), sel, nam if isinstance(nam, str) else None,
                              p.get("lite") is True)
-            if fx.is_cab and fx.ir_file is None:
-                warn.append("God's Cab: no IR files in irs/, pedal bypassed")
-            elif sel and fx.is_cab and any(fx.sel.get(k) != sel.get(k) for k in fx.sel):
+            if fx.missing == "nam":
+                fx.kept = {"nam": nam} if isinstance(nam, str) else {}
+                if p.get("lite") is True:
+                    fx.kept["lite"] = True
+            if fx.is_cab and fx.ir_file is not None and sel and any(fx.sel.get(k) != sel.get(k) for k in fx.sel):
                 warn.append(f"God's Cab: IR {sel} not found, default IR used")
             if fx.is_nam and nam and fx.nam_file != nam and not fx.grid:
                 if t.startswith("User:"):     # a deleted setting: the default plays (2026-12-05)

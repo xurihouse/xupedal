@@ -33,7 +33,11 @@ const LARGE_SCALE = 1.35;
 // the settings (an old "Large" pedal size opens at 135 %)
 const ZOOM_MIN = 0.5, ZOOM_MAX = 2;
 const clampZoom = z => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z));
-const boardScale = () => clampZoom(+SETTINGS.zoom || (SETTINGS.size === 'large' ? LARGE_SCALE : 1));   // (settings.js)
+// Every start (each page load) opens the board centred and, when it's bigger than the window,
+// zoomed out to fit it (fitZoom, set by centerBoard); a zoom chosen
+// since this load (zoomedNow) wins. The saved zoom no longer comes back on its own.
+let fitZoom = 0, zoomedNow = false;
+const boardScale = () => clampZoom((zoomedNow && +SETTINGS.zoom) || fitZoom || (SETTINGS.size === 'large' ? LARGE_SCALE : 1));   // (settings.js)
 
 // knobs shown on a card: all of them, except the God's Cab, which shows only its
 // trim (its IR selectors stay in the pedal view)
@@ -147,7 +151,7 @@ function renderBoard() {
     const p = S.pedals[id], [c, cl, cd, fam] = typeOf(p.kind);
     const card = document.createElement('div');
     const n = S.path.indexOf(id);
-    card.className = 'pcard' + (p.bypass ? ' off' : '') + (picked.has(id) ? ' sel' : '') + (n < 0 ? ' loose' : '');
+    card.className = 'pcard' + (p.missing ? ' missing' : p.bypass ? ' off' : '') + (picked.has(id) ? ' sel' : '') + (n < 0 ? ' loose' : '');
     card.dataset.drag = id;
     const h = cardH(p), keys = cardKnobs(p);
     card.style.left = p.xy[0] + 'px'; card.style.top = p.xy[1] + 'px'; card.style.height = h + 'px';
@@ -165,7 +169,8 @@ function renderBoard() {
       ${selKnobOf(p) ? `<div class="pc-sk">${selKnobHTML(selKnobOf(p), KNOB_PX, id)}</div>` : ''}
       ${keys.length ? `<div class="pc-knobs">${knobs}</div>` : ''}
       ${p.eq ? eqSlidersHTML(p) : ''}
-      <button class="pc-sw" aria-label="${p.bypass ? 'Engage' : 'Bypass'} ${esc(pedalLabel(id))}">${p.bypass ? 'Bypassed' : 'On'}</button>`;
+      ${p.missing ? `<button class="pc-sw pc-miss" title="Open the pedal view: what is missing and where to get it">${missingLabel(p)} ›</button>`
+        : `<button class="pc-sw" aria-label="${p.bypass ? 'Engage' : 'Bypass'} ${esc(pedalLabel(id))}">${p.bypass ? 'Bypassed' : 'On'}</button>`}`;
     // a cab after an amp capture that already has its cabinet (JCM800): a hint above the card
     const amp = secondCab(id);
     if (amp) {
@@ -175,7 +180,7 @@ function renderBoard() {
       w.title = `The ${pedalLabel(amp)} before it already includes its cabinet: this adds a second one.`;
       card.append(w);
     }
-    card.querySelector('.pc-sw').onclick = () => setBypass(id, !p.bypass);
+    card.querySelector('.pc-sw').onclick = p.missing ? () => { location.hash = '#pedal/' + id; } : () => setBypass(id, !p.bypass);
     skSync(card.querySelector('[data-selknob]'), p);
     card.querySelectorAll('[data-knob]').forEach(el => { const prm = p.params[el.dataset.knob]; setCtl(el, prm, toPos(prm, p.values[el.dataset.knob])); });
     const ji = jack(id, 'in'); ji.style.left = '0px'; ji.style.top = h / 2 + 'px';
@@ -474,9 +479,15 @@ function applyCamera() {
 }
 // the middle of the pedals (and Guitar, Output) in the middle of the view
 function centerBoard() {
-  const w = $('board-wrap'), s = boardScale();
+  const w = $('board-wrap');
   if (!S.nodes || !w.clientWidth) return;
   const [x0, y0, x1, y1] = contentBox();
+  if (!zoomedNow) {                              // not zoomed since this start: fit the board if it's bigger than the window
+    const base = SETTINGS.size === 'large' ? LARGE_SCALE : 1, pad = 48;
+    const fit = Math.min((w.clientWidth - pad) / Math.max(1, x1 - x0), (w.clientHeight - pad) / Math.max(1, y1 - y0));
+    fitZoom = fit < base ? clampZoom(Math.floor(fit * 100) / 100) : 0;
+  }
+  const s = boardScale();
   cam.x = w.clientWidth / 2 - (x0 + x1) / 2 * s;
   cam.y = w.clientHeight / 2 - (y0 + y1) / 2 * s;
   applyCamera();
@@ -488,6 +499,7 @@ function setZoom(z, cx, cy) {
   const w = $('board-wrap'), old = boardScale(), r = w.getBoundingClientRect();
   z = Math.round(clampZoom(z) * 1000) / 1000;
   if (z === old) return;
+  zoomedNow = true;
   const ax = cx === undefined ? w.clientWidth / 2 : cx - r.left - w.clientLeft;
   const ay = cy === undefined ? w.clientHeight / 2 : cy - r.top - w.clientTop;
   cam.x = ax - (ax - cam.x) * z / old; cam.y = ay - (ay - cam.y) * z / old;
@@ -507,6 +519,7 @@ function startPan(e) {
 // two fingers on a touch screen: pinch to zoom, around the point between them
 const touches = new Map();
 function startPinch() {
+  if (!zoomedNow) { SETTINGS.zoom = boardScale(); zoomedNow = true; }   // the pinch starts from what's shown
   const [a, b] = [...touches.values()];
   drag = { kind: 'pinch', d0: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, s0: boardScale(), c0: { ...cam },
            m0: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] };

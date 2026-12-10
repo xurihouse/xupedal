@@ -81,7 +81,7 @@
       <section class="rp-sec">
         <h3>Add from this device</h3>
         <div class="rp-recrow"><button class="btn-test" id="rp-upload">Choose a file…</button>
-          <span class="rp-hint">WAV, MP3, FLAC… up to 20 MB; the Pi converts it to 48 kHz mono (at most 3 min).</span></div>
+          <span class="rp-hint">WAV, MP3, FLAC… up to 20 MB; <span class="the-pi">the Pi</span> converts it to 48 kHz mono (at most 3 min).</span></div>
         <input type="file" id="rp-file" accept="audio/*,.wav,.mp3,.flac" hidden>
         <p class="rp-msg" id="rp-upmsg"></p>
       </section>
@@ -178,8 +178,10 @@
     <div>
       <h1>Effect library</h1>
       <p class="sub">Everything Xupedal can run, and everything still to build. Each card says what building it will teach you.</p>
+      <p class="lff-msg" hidden></p>
     </div>
     <div class="lib-tools">
+      <button class="btn-line lff-btn" id="lib-lff" hidden title="Read the IR and capture folders again: pedals whose files you just added play them, no restart needed">Look for new files</button>
       <button class="btn-save" id="lib-new" title="Make a pedal from a neural capture (.nam file) on this device">New pedal…</button>
       <label class="search">Search
         <input type="search" id="lib-search" placeholder="fuzz, LFO, all-pass…" autocomplete="off">
@@ -202,7 +204,7 @@
   <div class="lib-head">
     <div>
       <h1>Presets</h1>
-      <p class="sub">Whole boards saved by name: pedals, positions, cables, knobs, bypass and the cab's IR. Kept in presets/ on the Pi. <span class="mono" id="pr-count"></span></p>
+      <p class="sub">Whole boards saved by name: pedals, positions, cables, knobs, bypass and the cab's IR. Kept in presets/ on <span class="the-pi">the Pi</span>. <span class="mono" id="pr-count"></span></p>
     </div>
     <div class="pr-actions">
       <button class="btn-save" id="pr-new">New preset…</button>

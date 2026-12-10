@@ -60,6 +60,8 @@ const originMatch = (c, f) => f === 'All' || c.origin === f;
 function renderLibrary() {
   const all = libCards();
   showLibFilters();
+  // "Look for new files" only while a built-in pedal's files (God's Cab IRs, a capture) are missing
+  $('lib-lff').hidden = !(S.hello.missing_files || []).length;
 
   // row 1, type chips: All, one per type colour (counts within the chosen origin)
   const chips = $('lib-chips');

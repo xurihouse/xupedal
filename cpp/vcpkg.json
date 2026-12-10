@@ -1,0 +1,27 @@
+{
+  "name": "xupedal",
+  "version-string": "0",
+  "description": "Libraries for the Windows build (vcpkg manifest). The Pi build ignores this file and uses apt.",
+  "dependencies": [
+    "fftw3",
+    "nlohmann-json",
+    "eigen3",
+    {
+      "name": "portaudio",
+      "features": [
+        "asio"
+      ]
+    },
+    {
+      "name": "webview2-sdk",
+      "platform": "windows"
+    }
+  ],
+  "overrides": [
+    {
+      "name": "eigen3",
+      "version": "3.4.0"
+    }
+  ],
+  "builtin-baseline": "5f9d90f9547ba4c967721a59249dacbb2744c711"
+}

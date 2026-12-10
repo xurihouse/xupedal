@@ -76,6 +76,7 @@ fields listed there, or `"error"` with a reason.
  "inputs":2, "outputs":2,   // channels opened (0 when none is open)
  "audio_note":"",           // why nothing is open, e.g. "Scarlett 16i16 4th Gen opened, but no audio comes through it"
  "rt":"fifo 70",            // the audio thread's scheduling, for information
+ "buffer":64,               // desktop only: the open stream's driver buffer in samples (64, 128 or 256)
  "load":31.2,               // mean callback time since the last status, % of 1.33 ms
  "cb_max_ms":0.71,          // worst callback since the last status
  "worst_ms":1.08,           // worst callback since the engine started
@@ -140,7 +141,9 @@ second), sent when the list changes and after each `audio_device`. `id`: the
 card's name, the same after a replug; `in` / `out`: channels at 48 kHz (0:
 that direction is missing; only a device with both can be opened);
 `default_input`: the guitar's input (0-based) when none was chosen: 1 on a
-Scarlett Solo (input 1 is its mic input), else 0.
+Scarlett Solo (input 1 is its mic input), else 0. The desktop engine adds
+`asio`: true for an ASIO driver (the page labels it "low latency", the others
+"slower").
 
 ### note
 
@@ -171,13 +174,13 @@ Unknown types are ignored. Ids are the board's pedal ids (`"p1"`, ...).
 | `ab` | `dry` | Hear dry: crossfade (11 ms) to the dry input at the board's loudness (mean square over ~3 s, tracked all the time). |
 | `dest` | `to` | `"phones"` (Scarlett only), `"browser"` (Scarlett silent), `"both"`. Only the Scarlett output changes; the listen ring always gets the sound. |
 | `tuner` | `on` | Tuner on: pitch readings in every `status` (see there) and the output muted, like a stage tuner (Scarlett and listen ring, 10 ms ramp). Off: readings stop, sound back (10 ms ramp). The web server keeps it on while at least one page has its tuner open, and turns it off when the last such page goes away. |
-| `audio_device` | `device`, `inputs` | The audio interface (input and output are the same device): `device` = a `devices` id, or `""` = automatic (keep the open one while it's there, else the first with an input and an output). `inputs`: `{device id: guitar input, 0-based}` chosen so far; a device not in it uses its `default_input`. A new input on the open device switches at the next block; another device closes the stream and opens that one. The engine opens all of the device's inputs (up to 64) and up to 2 outputs (the same signal on both). A device that opens but never delivers a block (seen: a Scarlett 16i16 4th Gen in Easy Start mode) is retried every 3 s, with `audio_note` saying so. |
+| `audio_device` | `device`, `inputs` | The audio interface (input and output are the same device): `device` = a `devices` id, or `""` = automatic (keep the open one while it's there, else the first with an input and an output). `inputs`: `{device id: guitar input, 0-based}` chosen so far; a device not in it uses its `default_input`. A new input on the open device switches at the next block; another device closes the stream and opens that one. The engine opens all of the device's inputs (up to 64) and up to 2 outputs (the same signal on both). A device that opens but never delivers a block (seen: a Scarlett 16i16 4th Gen in Easy Start mode) is retried every 3 s, with `audio_note` saying so. Desktop only: `buffer` = the driver buffer in samples (64, 128 or 256; default 64): the callback runs the core once per 64 samples of it, so the effects still see 64-sample blocks; a new size reopens the stream. The Pi's engine ignores it. |
 | `rec_start` | | Record the dry guitar into the rec ring, up to 30 s. Only with the Scarlett live, the guitar as source and no recording running; otherwise send a `note`. |
 | `rec_stop` | | Finish the recording (answer: `rec_done`). |
 | `take_saved` | `id` | The web server saved the take as a riff with this id: forget the take; if it is playing, it keeps playing under the new id. |
 | `take_discard` | | Forget the take; if it is playing, go back to the guitar. |
 | `quit` | | Close everything and exit. |
-| `library`, `ir_catalog`, `nam_catalog`, `nam_rescan`, `theory`, `cab_view` | `req`, ... | Requests: see below. |
+| `library`, `ir_catalog`, `ir_rescan`, `nam_catalog`, `nam_rescan`, `theory`, `cab_view` | `req`, ... | Requests: see below. |
 
 ### Requests (answered with a `reply`)
 
@@ -187,7 +190,8 @@ throw-away effect objects, never on the ones that process audio.
 
 | type | fields | reply fields |
 |---|---|---|
-| `library` | | `effects`: every effect, in the Library's order (below), then the USER pedals (`nam/user/`, in the order they were created); a capture pedal only if `nam/` has a file for it |
+| `library` | | `effects`: every effect, in the Library's order (below), then the USER pedals (`nam/user/`, in the order they were created); a built-in capture pedal with no file in `nam/` carries `"missing": true` (no theory curves; since 2026-12-10, before that it was left out) |
+| `ir_rescan` | | Read `irs/` again (the page's "Look for new files", 2026-12-10). Reply: `irs` (how many usable IR files there are now); ask `ir_catalog` again afterwards. In the control thread. |
 | `nam_rescan` | | Read `nam/` again (the web server added, changed or deleted a USER pedal; 2026-12-05): the catalogue and the USER pedals. The running chain keeps its loaded captures; ask `library` and `nam_catalog` again afterwards. Reply: `pedals` (how many USER pedals there are). Takes ~0.5 s (every `.nam` file's metadata is read), in the control thread. |
 | `nam_catalog` | | `entries`: every `.nam` file under `nam/`, `{"path","pedal","name","gear","by","gear_type","setting","detail","arch","loudness","gain_db"}` (+ `"knobs"` for a stepped pedal) (`path` relative to `nam/`; `pedal`: the effect type that plays it, from its folder (`TS9/` -> `NamTS9`, `Centaur/` -> `NamCentaur`, `JCM800/` -> `NamJCM800`, `RAT/` -> `NamRAT`), `""` for none (also the older of two RAT files captured at the same knobs); `gear_type`: metadata, `"amp_cab"` = amp and cabinet in one capture; `knobs`: RAT only, the Distortion / Filter values the file was captured at, e.g. `{"distortion": 6, "filter": 6}`; `name`, `gear`, `by`, `loudness` (dB or null): the file's metadata; `setting`/`detail`: the Setting selector's text, e.g. `"Drive 5 · Tone 6 · Level 5"` / `"Mid gain"` + `"Gain 5 · Treble 5 · Output 10"`; `gain_db`: the level-match gain, target - loudness; a USER pedal's file without loudness: 0, no level match), in the selector's order; `default`: each capture pedal's default file (`""`: no files). USER pedals' files: `path` `user/<slug>/<file>.nam`, `pedal` `User:<slug>` when its `pedal.json` lists the file (else `""`), `setting` the name given in the app, ordered as in `pedal.json`; `nam/user/.incoming/` (uploads being checked) is skipped |
 | `ir_catalog` | | `entries`: every IR file, `{"mic","ts","dist","pos","pres","path"}` (`pos` null for far/room mics; `path` relative to `irs/`) |

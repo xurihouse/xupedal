@@ -28,10 +28,11 @@
   <nav>
     <a href="#captures">Captures</a>
     <a href="#features">Features</a>
+    <a href="#download">Windows</a>
     <a href="#install">Install</a>
   </nav>
   <div class="top-r">
-    <span class="mono dim">v0.1.2 · GPL-3.0</span>
+    <span class="mono dim">v0.2.0 · GPL-3.0</span>
     <a class="btn" href="https://github.com/xurihouse/xupedal">Source ↗</a>
   </div>
 </header>
@@ -45,9 +46,9 @@
     The audio runs in a C++ engine on the Pi at 48&nbsp;kHz with 1.3&nbsp;ms blocks.</p>
   <div class="cta">
     <a class="btn btn-on" href="#install">Install it</a>
+    <a class="btn" href="#download">Windows (beta)</a>
     <a class="btn" href="https://github.com/xurihouse/xupedal">Source code ↗</a>
     <ul class="soon">
-      <li><b>SOON</b> Desktop version</li>
       <li lang="pt"><b>EM BREVE</b> Disponível em Português</li>
     </ul>
   </div>
@@ -115,15 +116,43 @@
     </article>
     <article class="card" style="--k:#4DA3FF">
       <p class="kind">20 EFFECTS</p><h3>And the classics</h3>
-      <p>Boost, compressor, overdrive, TS drive, distortion, fuzz, EQ, chorus, flanger, phaser, vibrato, tremolo, delay, reverb, cab sim.</p>
+      <p>Boost, compressor, overdrive, Japanese drive, distortion, fuzz, EQ, chorus, flanger, phaser, vibrato, tremolo, delay, reverb, cab sim.</p>
     </article>
+  </div>
+</section>
+
+<section class="wrap" id="download">
+  <p class="eyebrow">Windows · beta</p>
+  <h2>Also on Windows</h2>
+  <p class="lead">The same pedals, presets and pages as on the Pi, in a window on your PC, through your audio interface.</p>
+  <div class="two">
+    <div class="panel">
+      <p class="eyebrow">Download</p>
+      <p><a class="btn btn-on" href="https://github.com/xurihouse/xupedal/releases/latest/download/Xupedal-Setup.exe">Download for Windows</a></p>
+      <p class="note">Windows 10 or 11, 64-bit · free · no administrator rights needed</p>
+      <ol class="steps">
+        <li>The beta isn't code-signed yet, so Windows warns twice the first time: in the browser, open the download's menu (…) and choose <b>Keep</b>.</li>
+        <li>When you open it, "Windows protected your PC": click <b>More info</b>, then <b>Run anyway</b>.</li>
+        <li>Open Xupedal, pick your interface in Settings → Devices, and play.</li>
+      </ol>
+    </div>
+    <div class="panel">
+      <p class="eyebrow">Which audio interface works</p>
+      <ul class="need">
+        <li><b>With an ASIO driver: works well.</b> Most interfaces made for music have one (Focusrite, Behringer UMC, Steinberg, Audient, PreSonus, MOTU, RME, ...). Install it from the maker's website; on a Focusrite Scarlett Xupedal takes 3.9&nbsp;ms in and 3.9&nbsp;ms out.</li>
+        <li><b>Without one: too slow.</b> USB guitar cables, headsets and cheap interfaces only get Windows audio, 20 to 50&nbsp;ms. A free generic driver such as ASIO4ALL or FlexASIO often helps.</li>
+        <li>In Settings → Devices, choose the entry marked <b>low latency</b>.</li>
+      </ul>
+      <p class="note">Buffer size, sharing the interface with other programs and more:
+        <a href="https://github.com/xurihouse/xupedal#windows-beta">the Windows guide ↗</a></p>
+    </div>
   </div>
 </section>
 
 <section class="wrap" id="install">
   <div class="two">
     <div class="panel">
-      <p class="eyebrow">What you need</p>
+      <p class="eyebrow">Raspberry Pi · what you need</p>
       <ul class="need">
         <li><b>Raspberry Pi 5</b> with Raspberry Pi OS 64-bit (bookworm), on your Wi-Fi</li>
         <li><b>USB audio interface</b> with an instrument input (tested: Focusrite Scarlett Solo 3rd gen, 16i16 4th gen)</li>
@@ -132,7 +161,7 @@
       </ul>
     </div>
     <div class="panel">
-      <p class="eyebrow">Install</p>
+      <p class="eyebrow">Raspberry Pi · install</p>
       <ol class="steps">
         <li>On the Pi, in a terminal:
 <pre><code>git clone https://github.com/xurihouse/xupedal ~/xupedal

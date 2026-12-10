@@ -28,7 +28,7 @@ function riffRow(s) {
   const name = s.builtin ? s.name.replace(/^Study: /, '') : s.name.replace(/^riffs\//, '');
   row.innerHTML = `<button class="rp-name" title="Play it as the source">${esc(name)}</button>
     <span class="rp-secs">${s.why ? esc(s.why) : secs}</span>
-    <button class="rp-del" title="${s.id === 'take' ? 'Deletes od_take1.wav on the Pi, for good' : s.builtin ? 'Removes it from the app, for good' : 'Deletes the file from riffs/ on the Pi, for good'}">${delArmed === s.id ? 'Tap again to delete' : 'Delete'}</button>`;
+    <button class="rp-del" title="${s.id === 'take' ? 'Deletes od_take1.wav on ' + THE_PI + ', for good' : s.builtin ? 'Removes it from the app, for good' : 'Deletes the file from riffs/ on ' + THE_PI + ', for good'}">${delArmed === s.id ? 'Tap again to delete' : 'Delete'}</button>`;
   row.querySelector('.rp-name').disabled = !!s.why;
   row.querySelector('.rp-name').onclick = () => send({ type: 'source', id: s.id });
   row.querySelector('.rp-del').onclick = () => {
@@ -46,7 +46,7 @@ function renderRiffList() {
   head('Built in', 'came with the app');
   if (built.length) for (const s of built) box.append(riffRow(s));
   else box.insertAdjacentHTML('beforeend', '<p class="rp-empty">All built-in riffs are deleted.</p>');
-  head('My riffs', 'riffs/ on the Pi');
+  head('My riffs', 'riffs/ on ' + THE_PI);
   if (mine.length) for (const s of mine) box.append(riffRow(s));
   else box.insertAdjacentHTML('beforeend', '<p class="rp-empty">No riffs of your own yet: add a file or record one above.</p>');
 }
@@ -60,12 +60,12 @@ async function uploadRiff(file) {
   try {
     const r = await fetch('/riffs/upload?name=' + encodeURIComponent(file.name),
       { method: 'POST', body: file, headers: { 'Content-Type': 'application/octet-stream' } });
-    const j = await r.json().catch(() => ({ error: 'the Pi gave no answer (' + r.status + ')' }));
+    const j = await r.json().catch(() => ({ error: THE_PI + ' gave no answer (' + r.status + ')' }));
     if (!r.ok) throw new Error(j.error || r.status);
     msg.textContent = `Added ${j.id.slice(5)}: playing it now.`; msg.className = 'rp-msg ok';
     send({ type: 'source', id: j.id });
   } catch (e) {
-    const why = e instanceof TypeError ? 'the upload was cut off (file too big, or the Pi is offline)' : e.message;
+    const why = e instanceof TypeError ? 'the upload was cut off (file too big, or ' + THE_PI + ' is offline)' : e.message;
     msg.textContent = `Not added: ${why}`; msg.className = 'rp-msg bad';
   } finally {
     $('rp-upload').disabled = false;

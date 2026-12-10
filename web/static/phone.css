@@ -354,6 +354,11 @@ html.phone #ph-pv-top { display: flex; align-items: center; justify-content: spa
 html.phone .ph-pv-back { display: flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 12px 0 0;
   background: none; border: 0; color: var(--text-2); font-size: 16px; }
 html.phone #ph-pv-top .pill { min-height: 44px; padding: 0 18px; font-size: 15px; }
+html.phone #ph-pv-top .pv-miss-tag { padding: 0 18px; font-size: 15px; }
+html.phone .ph-row.missing { border-color: var(--warn); box-shadow: inset 5px 0 0 var(--warn); }
+html.phone .ph-row.missing .ph-rtext { opacity: 1; }
+html.phone .ph-row.missing .ph-rsum { opacity: 0.45; }
+html.phone .ph-miss { flex: none; color: var(--warn); font-size: 13px; font-weight: 600; white-space: nowrap; }
 html.phone #pedal-main .controls { flex: none; max-width: none; padding: 0; border: 0; background: none; gap: 16px; }
 /* a long chip row (the TS9's five captures) scrolls inside its row instead of widening the page */
 html.phone #pedal-main .controls { width: 100%; }

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<!-- SPDX-FileCopyrightText: 2026 Ramon Rocha Moreira -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- The desktop app's loading window (Xupedal.exe shows it from web/ while the web
+     server and the engine start; app.cpp sets the version and calls step()). -->
+<html lang="en"><head><meta charset="utf-8"><title>Xupedal</title>
+<style>
+@font-face { font-family: 'Space Grotesk'; font-weight: 400; src: url(static/fonts/space-grotesk-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Space Grotesk'; font-weight: 600; src: url(static/fonts/space-grotesk-latin-600-normal.woff2) format('woff2'); }
+@font-face { font-family: 'JetBrains Mono'; font-weight: 400; src: url(static/fonts/jetbrains-mono-latin-400-normal.woff2) format('woff2'); }
+html, body { margin: 0; height: 100%; background: #07090D; overflow: hidden; user-select: none; cursor: default; }
+body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+  font-family: 'Space Grotesk', system-ui, sans-serif; animation: in .35s ease-out; }
+@keyframes in { from { opacity: 0; } }
+img { width: 88px; height: 88px; border-radius: 18px; }
+.logo { font-weight: 600; font-size: 44px; letter-spacing: 0.18em; margin-left: 0.18em; color: #FF8A3D; }
+.sub { font-size: 15px; color: #9CA9BA; }
+.bar { width: 240px; height: 3px; background: #1A2230; border-radius: 2px; overflow: hidden; margin-top: 10px; }
+.bar i { display: block; width: 40%; height: 100%; background: #FF8A3D; border-radius: 2px;
+  animation: slide 1.3s ease-in-out infinite alternate; }
+@keyframes slide { from { transform: translateX(-10%); } to { transform: translateX(160%); } }
+@media (prefers-reduced-motion: reduce) { .bar i { animation: none; margin-left: 30%; } }
+.step { font: 13px 'JetBrains Mono', ui-monospace, monospace; color: #9CA9BA; min-height: 1.3em; }
+.ver { position: fixed; bottom: 18px; font: 12px 'JetBrains Mono', ui-monospace, monospace; color: #56647A; }
+</style></head>
+<body>
+  <img src="static/icon-512.png" alt="">
+  <div class="logo">XUPEDAL</div>
+  <div class="sub">Guitar pedal simulator</div>
+  <div class="bar" aria-hidden="true"><i></i></div>
+  <div class="step" id="step" role="status">Starting Xupedal…</div>
+  <div class="ver" id="ver"></div>
+<script>
+const v = new URLSearchParams(location.search).get('v');
+if (v) document.getElementById('ver').textContent = 'version ' + v;
+function step(text) { document.getElementById('step').textContent = text; }
+</script>
+</body></html>

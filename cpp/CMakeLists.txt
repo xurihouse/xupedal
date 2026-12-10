@@ -11,18 +11,30 @@ if(NOT CMAKE_BUILD_TYPE)
 endif()
 # No -ffast-math and no fused multiply-adds: the C++ effects are checked
 # sample by sample against the Python ones (cpp/tools/compare.py).
+# On Windows (MSVC, desktop version) the libraries come from vcpkg (cpp/vcpkg.json)
+# and /fp:precise does the same job; the Linux engine isn't built there.
+if(MSVC)
+  add_compile_options(/W3 /fp:precise /utf-8 /permissive- /Zc:__cplusplus)
+  add_compile_definitions(_USE_MATH_DEFINES NOMINMAX _CRT_SECURE_NO_WARNINGS)
+  find_package(FFTW3 CONFIG REQUIRED)
+  add_library(xupedal_fftw INTERFACE)
+  target_link_libraries(xupedal_fftw INTERFACE FFTW3::fftw3)
+else()
 add_compile_options(-Wall -Wextra -Wno-missing-field-initializers -ffp-contract=off)
 
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(PORTAUDIO REQUIRED IMPORTED_TARGET portaudio-2.0)
 pkg_check_modules(FFTW REQUIRED IMPORTED_TARGET fftw3)
+add_library(xupedal_fftw INTERFACE)
+target_link_libraries(xupedal_fftw INTERFACE PkgConfig::FFTW)
+endif()
 find_package(nlohmann_json 3 REQUIRED)
 find_package(Threads REQUIRED)
 
 file(GLOB EFFECT_SOURCES CONFIGURE_DEPENDS src/effects/*.cpp)
 add_library(xupedal_dsp STATIC ${EFFECT_SOURCES} src/wav.cpp src/ircatalog.cpp src/tuner.cpp)
 target_include_directories(xupedal_dsp PUBLIC src)
-target_link_libraries(xupedal_dsp PUBLIC PkgConfig::FFTW Threads::Threads)
+target_link_libraries(xupedal_dsp PUBLIC xupedal_fftw Threads::Threads)
 
 add_executable(xupedal-render src/render/main.cpp)
 target_link_libraries(xupedal-render PRIVATE xupedal_dsp)
@@ -30,10 +42,26 @@ target_link_libraries(xupedal-render PRIVATE xupedal_dsp)
 add_executable(xupedal-tunertest src/tunertest/main.cpp)
 target_link_libraries(xupedal-tunertest PRIVATE xupedal_dsp)
 
-file(GLOB ENGINE_SOURCES CONFIGURE_DEPENDS src/engine/*.cpp)
-if(ENGINE_SOURCES)
-  add_executable(xupedal-engine ${ENGINE_SOURCES})
-  target_link_libraries(xupedal-engine PRIVATE xupedal_dsp PkgConfig::PORTAUDIO nlohmann_json::nlohmann_json)
+# the engine core (cpp/src/engine): portable, shared by every host
+add_library(xupedal_engine_core STATIC src/engine/core.cpp)
+target_link_libraries(xupedal_engine_core PUBLIC xupedal_dsp nlohmann_json::nlohmann_json)
+
+# the engine process: on the Pi cpp/src/platform/pi, on Windows cpp/src/platform/desktop
+if(NOT WIN32)
+  add_executable(xupedal-engine src/platform/pi/main.cpp)
+  target_link_libraries(xupedal-engine PRIVATE xupedal_engine_core PkgConfig::PORTAUDIO)
+else()
+  find_package(portaudio CONFIG REQUIRED)
+  add_executable(xupedal-engine src/platform/desktop/engine.cpp)
+  target_link_libraries(xupedal-engine PRIVATE xupedal_engine_core portaudio ws2_32 winmm)
+  # Xupedal.exe: the desktop window (WebView2) that starts webapp.py and shows the page
+  find_package(unofficial-webview2 CONFIG REQUIRED)
+  add_executable(Xupedal WIN32 src/platform/desktop/app.cpp src/platform/desktop/app.rc)
+  target_link_libraries(Xupedal PRIVATE unofficial::webview2::webview2 ws2_32 shell32 ole32 dwmapi)
+  # xupedal-decode.exe: riff uploads (MP3, M4A, FLAC, ...) with Windows' own decoders; Media
+  # Foundation is loaded at run time (mfuuid only holds the GUIDs)
+  add_executable(xupedal-decode src/platform/desktop/decode.cpp)
+  target_link_libraries(xupedal-decode PRIVATE ole32 mfuuid)
 endif()
 
 # NeuralAmpModelerCore (MIT): runs the neural captures in nam/ (NAM files).
@@ -57,7 +85,11 @@ target_link_libraries(nam PUBLIC Eigen3::Eigen nlohmann_json::nlohmann_json)
 target_compile_definitions(nam PUBLIC NAM_ENABLE_A2_FAST)
 # the network is float maths that isn't compared sample by sample: let it fuse
 # multiply-adds, and tune for the Pi 5's Cortex-A76 (NEON is always on for arm64)
-target_compile_options(nam PRIVATE -O3 -ffp-contract=fast -mcpu=native -w)
+if(MSVC)
+  target_compile_options(nam PRIVATE /O2 /fp:contract /W0)
+else()
+  target_compile_options(nam PRIVATE -O3 -ffp-contract=fast -mcpu=native -w)
+endif()
 # whole archive: the library registers its model types in static initialisers,
 # which the linker would otherwise drop ("No config parser registered")
 target_link_libraries(xupedal_dsp PUBLIC "$<LINK_LIBRARY:WHOLE_ARCHIVE,nam>")

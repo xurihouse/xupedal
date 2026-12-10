@@ -47,8 +47,8 @@ async function uploadNam(file) {
   try {
     r = await fetch('/pedals/upload?name=' + encodeURIComponent(file.name),
       { method: 'POST', body: file, headers: { 'Content-Type': 'application/octet-stream' } });
-  } catch (e) { throw new Error('the upload was cut off (the Pi is offline?)'); }
-  const j = await r.json().catch(() => ({ error: 'the Pi gave no answer (' + r.status + ')' }));
+  } catch (e) { throw new Error('the upload was cut off (' + THE_PI + ' is offline?)'); }
+  const j = await r.json().catch(() => ({ error: THE_PI + ' gave no answer (' + r.status + ')' }));
   if (!r.ok) throw new Error(j.error || r.status);
   return j;
 }
@@ -120,7 +120,7 @@ function wireFile(d, onOk, onBad) {
     const f = inp.files[0];
     if (!f) return;
     d.querySelector('#up-fname').textContent = f.name;
-    chk.className = 'up-check up-busy'; chk.textContent = 'Uploading and checking on the Pi…';
+    chk.className = 'up-check up-busy'; chk.textContent = 'Uploading and checking on ' + THE_PI + '…';
     d.querySelector('#up-pick').disabled = true;
     try {
       const r = await uploadNam(f);
@@ -151,8 +151,6 @@ function newUserPedal(from = 'library') {
       <p class="up-note">This file becomes the pedal's first <b>setting</b> and its default. You can add more settings
         (other captures of the same pedal) later in its pedal view, with <b>Add setting…</b>, and pick which one is the default.</p>
     </fieldset>
-    <p class="up-small">Only upload captures you're allowed to use. USER pedals stay on the Pi: they are never put in git
-      and can't be downloaded from the app.</p>
     <p class="up-msg" role="alert"></p>
     <div class="dlg-row"><button class="btn-line" id="dlg-cancel">Cancel</button>
       <button class="btn-save" id="dlg-ok" disabled>Create pedal</button></div>`);
@@ -289,7 +287,7 @@ function editUserPedal(type, draft = null) {
           ? `<p>${ps.length === 1 ? 'This preset plays it; it will switch' : `These ${ps.length} presets play it; they will switch`} to
               <b>${esc(defName)}</b> (the default) now:</p><ul class="dlg-changes">${ps.map(n => `<li><b>${esc(n)}</b></li>`).join('')}</ul>`
           : '<p>No preset plays it.</p>';
-        box.innerHTML = `<p><b>Delete the setting ${esc(st.name)}?</b> Its capture file is deleted from the Pi; this can't be undone.</p>
+        box.innerHTML = `<p><b>Delete the setting ${esc(st.name)}?</b> Its capture file is deleted from ${THE_PI}; this can't be undone.</p>
           ${who}${nb ? `<p>The pedal on the board plays it now: it switches to <b>${esc(defName)}</b> too.</p>` : ''}
           <div class="dlg-row"><button class="btn-line" data-a="cancel">Cancel</button>
             <button class="btn-line danger" data-a="go">Delete setting</button></div>`;
@@ -344,7 +342,7 @@ async function deleteUserPedal(type) {
   const u = await upUsage(type);
   const n = e.user ? e.user.settings.length : 1;
   const list = u.presets.length ? `</p><ul class="dlg-changes" aria-label="Presets that use it">${u.presets.map(p => `<li><b>${esc(p)}</b></li>`).join('')}</ul><p class="dlg-text">` : '';
-  const text = `Its ${n} capture file${n === 1 ? ' is' : 's are'} deleted from the Pi; this can't be undone.` +
+  const text = `Its ${n} capture file${n === 1 ? ' is' : 's are'} deleted from ${THE_PI}; this can't be undone.` +
     (u.board ? ` It is taken off the board now (${u.board} on it).` : '') +
     (u.presets.length ? ` Used in ${u.presets.length} preset${u.presets.length === 1 ? '' : 's'}: they will load without it, with a warning.` + list
                       : ' No preset uses it.');
@@ -455,7 +453,6 @@ function addUserSetting(fx, back = null) {
       ${upField('up-setting', 'Name of this setting', '', { hint: 'e.g. "High gain"' })}
       <label class="dlg-check"><input type="checkbox" id="up-default"> Make it the default setting</label>
     </fieldset>
-    <p class="up-small">Only upload captures you're allowed to use.</p>
     <p class="up-msg" role="alert"></p>
     <div class="dlg-row"><button class="btn-line" id="dlg-cancel">${back ? 'Back' : 'Cancel'}</button>
       <button class="btn-save" id="dlg-ok" disabled>Add setting</button></div>`);

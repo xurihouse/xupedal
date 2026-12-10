@@ -7,6 +7,7 @@ the web server can import it without loading any DSP code."""
 import mmap
 import os
 import struct
+import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -17,6 +18,22 @@ LISTEN_N = 1 << 16            # output kept for "Play on this device" (1.4 s)
 REC_MAX_S = 30
 SOCK = os.environ.get("XUPEDAL_ENGINE_SOCK", "/tmp/xupedal-engine.sock")
 SHM_DIR = Path("/dev/shm")
+# The desktop version (Windows): the engine listens on a TCP port on this computer
+# (no Unix sockets there), the rings are Windows named shared memory (same layout,
+# same names), and riff files go to a folder in the temp directory.
+WINDOWS = os.name == "nt"
+THE_PI = "this computer" if WINDOWS else "the Pi"       # in messages the page shows
+ENGINE_PORT = int(os.environ.get("XUPEDAL_ENGINE_PORT", "47800"))
+if WINDOWS:
+    SHM_DIR = Path(tempfile.gettempdir()) / "xupedal"
+    SHM_DIR.mkdir(exist_ok=True)
+
+
+def cpp_tool(name):
+    """A program built from cpp/: cpp/build/<name> on the Pi, cpp/build-win/<name>.exe on Windows."""
+    root = Path(__file__).resolve().parent / "cpp"
+    return root / "build-win" / f"{name}.exe" if WINDOWS else root / "build" / name
+
 SHM_TAPS, SHM_LISTEN, SHM_REC = "xupedal-taps", "xupedal-listen", "xupedal-rec"
 SRC_PREFIX = "xupedal-src-"   # riff samples handed over by the web server
 PROTOCOL = 1
@@ -53,6 +70,13 @@ class Ring:
     @classmethod
     def open(cls, name):
         """Read side (web server). Raises OSError/ValueError if it isn't there or valid."""
+        if WINDOWS:                                  # named shared memory: the header says how big
+            head = mmap.mmap(-1, HEADER, tagname=name)
+            magic, ver, rate, channels, length, _ = struct.unpack("<6I", head[:24])
+            head.close()
+            if magic != MAGIC or ver != PROTOCOL:
+                raise ValueError(f"{name}: not a Xupedal ring (or another version)")
+            return cls(name, mmap.mmap(-1, HEADER + channels * length * 4, tagname=name), channels, length)
         fd = os.open(SHM_DIR / name, os.O_RDONLY)
         try:
             size = os.fstat(fd).st_size
@@ -65,6 +89,8 @@ class Ring:
         return cls(name, mm, channels, length)
 
     def unlink(self):
+        if WINDOWS:                                  # named shared memory goes when nobody holds it
+            return
         try:
             (SHM_DIR / self.name).unlink()
         except FileNotFoundError:

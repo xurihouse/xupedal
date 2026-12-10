@@ -12,6 +12,7 @@ blocks, so the audio callback can take a block as a plain slice. Everything
 here runs once, outside the audio callback.
 """
 import json
+import math
 import os
 import re
 import secrets
@@ -20,11 +21,14 @@ from pathlib import Path
 
 import numpy as np
 from scipy.io import wavfile
-from scipy.signal import lfilter
+from scipy.signal import lfilter, resample_poly
+
+from engine_shm import THE_PI, WINDOWS, cpp_tool
+from paths import DATA
 
 ROOT = Path(__file__).resolve().parent
-TAKE_FILE = ROOT / "od_take1.wav"
-RIFF_DIR = ROOT / "riffs"
+TAKE_FILE = DATA / "od_take1.wav"
+RIFF_DIR = DATA / "riffs"
 RATE, BLOCK = 48000, 64
 DI_PEAK = 0.15            # generated signals peak here, like a DI guitar (the take peaks at 0.18)
 UPLOAD_MAX = 20 * 1024 * 1024   # bytes
@@ -230,6 +234,51 @@ def free_path(stem):
     return p
 
 
+def wav_upload(tmp):
+    """A WAV file read without ffmpeg (the desktop has none; on the Pi it's just
+    quicker): any rate, mono or stereo, integer or float -> 48 kHz mono float32,
+    at most RIFF_MAX_S, the same as ffmpeg's conversion (channels averaged).
+    (signal, None), (None, why) or (None, None) when it isn't a WAV file scipy
+    can read (then ffmpeg tries)."""
+    try:
+        r, d = wavfile.read(tmp)
+    except Exception:
+        return None, None
+    x = d.astype(np.float64)
+    if d.dtype.kind == "i":
+        x /= float(np.iinfo(d.dtype).max)
+    elif d.dtype.kind == "u":                       # 8-bit wav
+        x = (x - 128) / 128
+    if x.ndim > 1:
+        x = x.mean(axis=1)
+    x = x[:int(RIFF_MAX_S * r) + r]                 # no resampling of what gets cut anyway
+    if r != RATE:
+        g = math.gcd(int(r), RATE)
+        x = resample_poly(x, RATE // g, int(r) // g)
+    x = x[:RIFF_MAX_S * RATE]
+    if len(x) < RATE // 4:
+        return None, "shorter than 0.25 s"
+    return x.astype(np.float32), None
+
+
+def windows_decode(tmp):
+    """Windows only: xupedal-decode.exe (Media Foundation: MP3, M4A/AAC, FLAC,
+    ALAC, WMA, ...) -> a float WAV, then wav_upload's 48 kHz mono.
+    (signal, None) or (None, why)."""
+    dec = RIFF_DIR / f".dec-{secrets.token_hex(4)}.wav"
+    try:
+        r = subprocess.run([str(cpp_tool("xupedal-decode")), str(tmp), str(dec), str(RIFF_MAX_S)],
+                           capture_output=True, text=True, timeout=120, creationflags=0x08000000)  # no console
+        if r.returncode != 0:
+            return None, (r.stderr.strip().splitlines() or ["Windows can't read this file"])[-1][:120]
+        x, why = wav_upload(dec)
+        return (x, None) if x is not None else (None, why or "Windows couldn't decode this file")
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return None, f"Windows couldn't decode this file ({type(e).__name__})"
+    finally:
+        dec.unlink(missing_ok=True)
+
+
 def convert_upload(tmp, name):
     """Any audio file ffmpeg can read (WAV, MP3, FLAC, ...) -> riffs/<name>.wav,
     48 kHz mono float, at most RIFF_MAX_S. Returns (source id, None) or
@@ -238,12 +287,25 @@ def convert_upload(tmp, name):
     RIFF_DIR.mkdir(exist_ok=True)
     out = free_path(stem)
     part = RIFF_DIR / f".part-{secrets.token_hex(4)}.wav"   # hidden until it's complete
+    x, why = wav_upload(tmp)
+    if why:
+        return None, why
+    win_why = None
+    if x is None and WINDOWS:                       # MP3, M4A, FLAC, WMA, ...: Windows' own decoders
+        x, win_why = windows_decode(tmp)
+    if x is not None:
+        wavfile.write(part, RATE, x)
+        os.replace(part, out)
+        return "riff:" + out.name, None
     cmd = ["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-i", str(tmp),
            "-t", str(RIFF_MAX_S), "-vn", "-ac", "1", "-ar", str(RATE), "-c:a", "pcm_f32le", str(part)]
     try:
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
     except FileNotFoundError:
-        return None, "ffmpeg is not installed on the Pi"
+        if win_why:
+            return None, f"couldn't read {Path(str(name)).name or 'it'}: {win_why} (convert it to WAV or MP3)"
+        return None, (f"only WAV files can be added on {THE_PI}: convert it to WAV first "
+                      "(ffmpeg, which reads MP3, FLAC and others, isn't installed)")
     except subprocess.TimeoutExpired:
         part.unlink(missing_ok=True)
         return None, "converting took too long (over 2 min)"

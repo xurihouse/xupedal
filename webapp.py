@@ -34,20 +34,31 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Redirect
 from fastapi.staticfiles import StaticFiles
 
 import cpuload
+import paths
 import sources
 import userpedals as up
-from board import Board, SEL_KEYS, NAM, set_nam_catalog
+from paths import DATA
+from board import BOARD_FILE, Board, SEL_KEYS, NAM, DEFAULT_SEL, set_nam_catalog
 from presets import Presets, same_board, board_changes, IMPORT_MAX
-from engine_shm import Ring, RATE, BLOCK, RING_N, LISTEN_N, REC_MAX_S, SOCK, SHM_DIR, SRC_PREFIX
+from engine_shm import (Ring, RATE, BLOCK, RING_N, LISTEN_N, REC_MAX_S, SOCK, SHM_DIR, SRC_PREFIX,
+                        WINDOWS, ENGINE_PORT, THE_PI, cpp_tool)
 
-PORT = 8000
+if WINDOWS and not sys.flags.utf8_mode and __name__ == "__main__":
+    # every file here is UTF-8; Windows' Python would read them in the old code page
+    # (run as a child: os.execv on Windows would leave a detached copy behind)
+    import subprocess
+    sys.exit(subprocess.call([sys.executable, "-X", "utf8", *sys.argv]))
+
+PORT = int(os.environ.get("XUPEDAL_PORT", "8000"))
+# the desktop version serves only this computer; the Pi serves its network (phones, laptops)
+HOST = "127.0.0.1" if WINDOWS else "0.0.0.0"
 FPS = 25                      # visual updates per second
 SCOPE_N = 1024                # samples shown in the scope (~21 ms)
 FFT_N = 4096                  # spectrum window (~85 ms, 11.7 Hz per bin)
 LISTEN_EVERY = 0.04           # send the browser a chunk every 40 ms
 WEB = Path(__file__).parent / "web"
 ROOT = Path(__file__).resolve().parent
-ENGINE_CPP = ROOT / "cpp" / "build" / "xupedal-engine"
+ENGINE_CPP = cpp_tool("xupedal-engine")
 if not ENGINE_CPP.exists():
     sys.exit(f"No audio engine at {ENGINE_CPP}: build it first:"
              "  cmake -S cpp -B cpp/build && cmake --build cpp/build -j4")
@@ -77,6 +88,8 @@ board = None
 STARTED = time.time()
 lib = {}                 # effect type -> its library entry (from the engine)
 ircat = []               # the IR files (from the engine)
+FIRST_PRESET = "clean"   # what a first start opens (no board.json yet); first in the preset lists too
+paths.seed()             # the data folders (the installed Windows app: %APPDATA%\Xupedal, shipped presets copied in)
 presets = Presets()
 # the preset the board was loaded from (or last saved to); None = not a preset
 current = {"id": None, "sent": None}
@@ -157,12 +170,13 @@ def about_info():
         "engine": {"impl": getattr(link, "impl", None) or "cpp", "audio": s["audio"], "rate": RATE, "block": BLOCK,
                    "latency": s.get("latency"), "rt": s.get("rt", ""), "load": s.get("load", 0),
                    "worst_ms": s.get("worst_ms", 0), "dropouts": s.get("dropouts", 0), "reopens": s.get("reopens", 0)},
-        "content": {"effects": len(lib), "irs": len(ircat), "presets": len(presets.items),
+        "content": {"effects": sum(1 for e in lib.values() if not e.get("missing")), "irs": len(ircat), "presets": len(presets.items),
                     "pedals": len(board.fx) if board is not None else 0},
-        "system": {"model": _read("/proc/device-tree/model"), "os": osr.get("PRETTY_NAME", "").strip('"'),
+        "system": {"model": _read("/proc/device-tree/model"), "os": (f"Windows {platform.release()} · build {platform.version().rsplit('.', 1)[-1]}" if WINDOWS
+                                                   else osr.get("PRETTY_NAME", "").strip('"')),
                    "kernel": platform.release(), "python": platform.python_version(),
                    "temp_c": round(int(temp) / 1000, 1) if temp.isdigit() else None,
-                   "load_avg": [round(x, 2) for x in os.getloadavg()]},
+                   "load_avg": [round(x, 2) for x in os.getloadavg()] if hasattr(os, "getloadavg") else []},
         "network": {"hostname": platform.node(), "addresses": _run("hostname", "-I").split(),
                     "mode": "hotspot" if net == "xupedal-hotspot" else ("wifi" if net else "none"),
                     "login": LOGIN},
@@ -176,6 +190,8 @@ def chain_msg(fade=False):
     chain = []
     for pid in ids:
         fx = board.fx[pid]
+        if fx.missing:                           # its files aren't there: the sound passes it
+            continue
         p = {"id": pid, "type": fx.type, "bypass": fx.bypass, "values": dict(fx.values)}
         if fx.is_cab and fx.ir_file:             # None when irs/ has no match (e.g. not installed): the engine's default
             p["ir_file"] = fx.ir_file
@@ -263,7 +279,11 @@ class ProcessEngine(EngineLink):
 
     async def run(self):
         while not self.stopping:
-            cmd = [str(ENGINE_CPP), "--child", "--sock", SOCK, "--root", str(ROOT)]
+            if WINDOWS:
+                cmd = [str(ENGINE_CPP), "--child", "--port", str(ENGINE_PORT), "--root", str(DATA),
+                       "--shmdir", str(SHM_DIR)]
+            else:
+                cmd = [str(ENGINE_CPP), "--child", "--sock", SOCK, "--root", str(DATA)]
             self.proc = await asyncio.create_subprocess_exec(*cmd)
             self.pid = self.proc.pid
             reader = writer = None
@@ -271,7 +291,10 @@ class ProcessEngine(EngineLink):
                 if self.proc.returncode is not None:
                     break
                 try:
-                    reader, writer = await asyncio.open_unix_connection(SOCK, limit=1 << 20)
+                    if WINDOWS:
+                        reader, writer = await asyncio.open_connection("127.0.0.1", ENGINE_PORT, limit=1 << 20)
+                    else:
+                        reader, writer = await asyncio.open_unix_connection(SOCK, limit=1 << 20)
                     break
                 except OSError:
                     await asyncio.sleep(0.1)
@@ -557,25 +580,34 @@ async def fx_info(pid, fx):
             "origin": i["origin"], "source": i["source"], "short_name": i.get("short_name"),
             "bypass": fx.bypass, "params": fx.params, "values": fx.values,
             "xy": board.pos[pid], "theory": await theory(fx)}
-    if fx.is_cab:
-        info["cab"] = await cab_view(fx.ir_file)
+    if fx.is_cab:                               # no IR files: the choice only, for the dimmed controls
+        info["cab"] = await cab_view(fx.ir_file) if fx.ir_file else {"sel": fx.sel, "missing": True}
     if fx.is_nam:
         info["nam"] = nam_view(fx)
+    if fx.missing:
+        info["missing"] = missing_info(fx.missing)
     if i.get("eq_bands"):                       # EQ: which knobs are bands, at which Hz
         info["eq"] = {"bands": i["eq_bands"]}
     return info
 
 
+BUFFERS = (64, 128, 256)                       # Windows: the driver buffer sizes offered
+
+
 def audio_choice():
     """Settings -> Devices, kept on the Pi: the device ("" = automatic, the
     first one with an input and an output) and the guitar's input chosen for
-    each device (0-based; a device not listed uses its default)."""
+    each device (0-based; a device not listed uses its default). Windows also
+    keeps the driver's buffer size (64, 128 or 256 samples; the effects always
+    run in 64-sample blocks); the Pi's engine ignores it."""
     a = settings.get("audio")
     if not isinstance(a, dict):
         a = {}
     dev = a.get("device") if isinstance(a.get("device"), str) else ""
     ins = a.get("inputs") if isinstance(a.get("inputs"), dict) else {}
-    return {"device": dev, "inputs": {k: v for k, v in ins.items() if isinstance(v, int) and 0 <= v < 64}}
+    buf = a.get("buffer") if a.get("buffer") in BUFFERS else BLOCK
+    return {"device": dev, "inputs": {k: v for k, v in ins.items() if isinstance(v, int) and 0 <= v < 64},
+            "buffer": buf}
 
 
 def audio_device_msg():
@@ -586,7 +618,7 @@ def device_status():
     """The open device and its layout, for Settings -> Devices and the header."""
     s = link.status
     return {k: s.get(k) for k in ("device", "device_name", "want_device", "input", "inputs", "outputs",
-                                  "audio_note", "latency")}
+                                  "audio_note", "latency", "buffer")}
 
 
 def hello():
@@ -597,12 +629,26 @@ def hello():
         "band_edges": np.round(EDGES, 1).tolist(), "scope_points": SCOPE_N // 2,
         "resp_freqs": np.round(RESP_FREQS, 2).tolist(),
         # every IR in the pack as [mic, ts, dist, pos, pres], for the cab selectors
-        "ir_catalog": [[e["mic"], e["ts"], e["dist"], e["pos"], e["pres"]] for e in ircat],
+        "ir_catalog": ir_catalog_list(),
         "presets": presets.listing(), "preset": preset_state(), "settings": settings,
         "devices": link.devices, "dev": device_status(),
-        "library": library_list(),
+        "library": library_list(), "missing_files": missing_files(),
         "cpu_meter": costs.enabled,            # Raspberry Pi only: the CPU meter and its setting
     }
+
+
+def missing_info(what):
+    """What a "files missing" pedal shows (the card's red line, the box in the
+    pedal view): which files, the folder they go in, and whether the page may
+    offer to open that folder (the desktop app: it runs on this computer)."""
+    folder = DATA / ("irs" if what == "ir" else "nam")
+    shown = str(folder)
+    if not WINDOWS:
+        try:
+            shown = "~/" + folder.relative_to(Path.home()).as_posix()
+        except ValueError:
+            pass
+    return {"what": what, "folder": shown + os.sep, "open": WINDOWS}
 
 
 def library_list():
@@ -611,6 +657,8 @@ def library_list():
     what its Edit pedal… window and Setting buttons need (userpedals.info)."""
     out = []
     for e in lib.values():
+        if e.get("missing"):                   # a capture without its files: only kept on boards
+            continue
         d = {k: e[k] for k in ("type", "name", "kind", "description", "learn", "origin", "source")}
         if e.get("short_name"):
             d["short_name"] = e["short_name"]
@@ -633,18 +681,70 @@ async def refresh_library():
     lib.clear()                                # in place: the board and presets hold this dict
     lib.update(new)
     set_nam_catalog(await link.request({"type": "nam_catalog"}))
+    found = False
     for pid, fx in board.fx.items():
         if fx.type not in lib:
             continue
+        was = fx.missing
         fx.info = lib[fx.type]
+        if was == "nam" and fx.is_nam:         # its capture files arrived
+            found = True
+            if not (fx.kept.get("nam") and fx.select_nam(fx.kept["nam"])):
+                fx.select_nam(NAM["default"][fx.type])
+            fx.lite = bool(fx.kept.get("lite"))
+            fx.kept = {}
+            continue
         e = NAM["entries"].get(fx.nam_file)
         if fx.is_nam and (not e or e["pedal"] != fx.type) and fx.select_nam(NAM["default"][fx.type]):
             await link.send(nam_msg(pid, fx))
-    await broadcast({"type": "library", "library": library_list()})
+    if found:
+        await link.send(chain_msg())
+    await broadcast({"type": "library", "library": library_list(), "missing_files": missing_files()})
     await broadcast(await board_info())
     save_soon()
     await push_presets()
     asyncio.create_task(remeasure())           # a new USER setting: time its capture
+
+
+def missing_files():
+    """The built-in pedals whose files aren't on this computer (God's Cab with
+    no IRs, a capture with no .nam), on the board or not: while any is missing
+    the Library shows "Look for new files"."""
+    out = [e["name"] for e in lib.values() if e.get("missing")]
+    if not ircat:
+        out += [e["name"] for e in lib.values() if e["type"] == "IRCab"]
+    return out
+
+
+def ir_catalog_list():
+    return [[e["mic"], e["ts"], e["dist"], e["pos"], e["pres"]] for e in ircat]
+
+
+async def look_for_files():
+    """"Look for new files" (the Library, or a "files missing" pedal): the
+    engine reads irs/ and nam/ again; pedals whose files arrived play them
+    (God's Cab: the IR it was saved with, else the default), with no restart
+    and without marking the preset edited. Returns what was found, in words."""
+    irs_before = len(ircat)
+    caps_before = {t for t, e in lib.items() if e.get("missing")}
+    await link.request({"type": "ir_rescan"})
+    ircat[:] = (await link.request({"type": "ir_catalog"}))["entries"]   # in place: boards hold this list
+    for fx in board.fx.values():
+        if fx.is_cab and fx.ir_file is None and not fx.select(dict(DEFAULT_SEL, **(fx.sel or {})), ircat):
+            fx.select(DEFAULT_SEL, ircat)
+    await broadcast({"type": "ir_catalog", "ir_catalog": ir_catalog_list()})
+    await refresh_library()
+    await link.send(chain_msg())               # pedals that came back join the sound (the others are kept as they are)
+    await broadcast(await board_info())
+    found = []
+    if len(ircat) > irs_before:
+        found.append("the God's Cab IR files" if not irs_before else f"{len(ircat) - irs_before} more IR files")
+    found += [e["name"] for t, e in lib.items() if t in caps_before and not e.get("missing")]   # Library order
+    still = sorted({board.fx[i].info["name"] for i in board.fx if board.fx[i].missing})
+    text = ("Found " + ", ".join(found) + "." if found else "No new files found.")
+    if still:
+        text += " Still missing: " + ", ".join(still) + "."
+    return text
 
 
 async def board_info():
@@ -675,7 +775,7 @@ def path_estimate():
     """(pedal ids on the cable path, cpuload estimate dict or None)."""
     ids, _ = board.path()
     return ids, costs.estimate([(board.fx[i].type, board.fx[i].nam_file if board.fx[i].is_nam else None, board.fx[i].runs_lite)
-                                for i in ids])
+                                for i in ids if not board.fx[i].missing])
 
 
 async def cables_checked(change, note):
@@ -804,7 +904,8 @@ def save_now():
 # file outside the repo (mode 600), so a restart or a reboot doesn't log
 # anyone out.
 SESSION_DAYS = 365
-STATE_DIR = Path(os.environ.get("XUPEDAL_STATE", Path.home() / ".local" / "state" / "xupedal"))
+_STATE_HOME = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "Xupedal" if WINDOWS else Path.home() / ".local" / "state" / "xupedal"
+STATE_DIR = Path(os.environ.get("XUPEDAL_STATE", _STATE_HOME))
 SESSIONS_FILE = STATE_DIR / "sessions.json"
 # Settings (theme, pedal size, cables, Library filters, Stage mode): kept on the
 # Pi, so every browser and the home-screen app open the way they were left.
@@ -969,7 +1070,7 @@ async def lifespan(app):
     gc.freeze()
     clean_shared()
     up.start()                                  # nam/user/ exists, old uploads gone
-    print("Web lab: audio engine in C++ (cpp/build/xupedal-engine)", flush=True)
+    print(f"Web lab: audio engine in C++ ({ENGINE_CPP.relative_to(ROOT).as_posix()})", flush=True)
     link.hello = asyncio.Event()
     await link.start()
     await load_board()
@@ -997,7 +1098,12 @@ async def load_board():
     lib = {e["type"]: e for e in (await link.request({"type": "library"}))["effects"]}
     ircat = (await link.request({"type": "ir_catalog"}))["entries"]
     set_nam_catalog(await link.request({"type": "nam_catalog"}))
+    first = not BOARD_FILE.exists()
     board, loaded = Board.load(lib, ircat)
+    if first and FIRST_PRESET in presets.items:  # a first start: the Clean preset, not the default board
+        board, _ = Board.from_dict(presets.items[FIRST_PRESET]["board"], lib, ircat)
+        loaded = FIRST_PRESET
+        save_soon()
     current["id"] = loaded if loaded in presets.items else None
     await send_state()
 
@@ -1025,6 +1131,18 @@ async def index(request: Request):
     return renewed(request, HTMLResponse(versioned_index(), headers={"Cache-Control": "no-store"}))
 
 
+@app.post("/app/quit")
+async def app_quit(request: Request):
+    """The desktop window (Xupedal.exe) is closing: stop as on Ctrl+C (the board
+    is saved, the engine stopped). Only for the window that started this server."""
+    token = os.environ.get("XUPEDAL_APP_TOKEN", "")
+    if not WINDOWS or not token or not hmac.compare_digest(request.headers.get("x-xupedal-token", ""), token):
+        return JSONResponse({"error": "not allowed"}, status_code=403)
+    import signal
+    asyncio.get_running_loop().call_later(0.1, signal.raise_signal, signal.SIGINT)
+    return JSONResponse({"ok": True})
+
+
 @app.get("/stage")
 async def stage_page(request: Request):
     """The same page, opening on Stage (the address for Safari's Add to Home Screen)."""
@@ -1041,7 +1159,10 @@ def versioned_index():
         f = WEB / "static" / m.group(1)
         v = int(f.stat().st_mtime) if f.exists() else 0
         return f'/static/{m.group(1)}?v={v}"'
-    return re.sub(r'/static/([\w.-]+)"', ver, (WEB / "index.html").read_text())
+    page = re.sub(r'/static/([\w.-]+)"', ver, (WEB / "index.html").read_text())
+    if WINDOWS:                                 # the desktop app: the page says "this computer", not "the Pi"
+        page = page.replace('<html lang="en">', '<html lang="en" data-host="desktop">', 1)
+    return page
 
 
 @app.get("/login")
@@ -1271,7 +1392,7 @@ async def handle_user_pedal(t, msg, ws):
         import traceback
         traceback.print_exc()
         if ws:
-            await ws.send_json({"type": "upedal_error", "op": t, "text": f"Something went wrong on the Pi ({e!r})."})
+            await ws.send_json({"type": "upedal_error", "op": t, "text": f"Something went wrong on {THE_PI} ({e!r})."})
 
 
 async def handle_preset(t, msg, ws):
@@ -1403,6 +1524,16 @@ async def handle(msg, ws=None):
         if ws:
             await ws.send_json({"type": "note", "text": text})
 
+    if t == "look_for_files":                  # the Library's / a missing pedal's "Look for new files"
+        await broadcast({"type": "files_found", "text": await look_for_files()})
+        return
+
+    if t == "open_folder" and WINDOWS:        # the desktop app: show where missing files go
+        folder = DATA / ("irs" if msg.get("what") == "ir" else "nam")
+        folder.mkdir(exist_ok=True)
+        os.startfile(folder)
+        return
+
     if t == "settings":                        # a page changed a setting: keep it, tell the others
         vals = msg.get("values")
         if isinstance(vals, dict):
@@ -1428,6 +1559,8 @@ async def handle(msg, ws=None):
         inp, for_dev = msg.get("input"), msg.get("for")
         if isinstance(inp, int) and 0 <= inp < 64 and isinstance(for_dev, str) and len(for_dev) <= 128:
             a["inputs"][for_dev] = inp
+        if WINDOWS and msg.get("buffer") in BUFFERS:
+            a["buffer"] = msg["buffer"]
         settings["audio"] = a
         await asyncio.to_thread(save_settings)
         await link.send(audio_device_msg())
@@ -1664,4 +1797,4 @@ async def handle(msg, ws=None):
 
 
 if __name__ == "__main__":
-    uvicorn.run(app, host="0.0.0.0", port=PORT, log_level="warning")
+    uvicorn.run(app, host=HOST, port=PORT, log_level="warning")

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Ramon Rocha Moreira
 // SPDX-License-Identifier: GPL-3.0-or-later
-// TS Drive: a theory model of the Tube Screamer's clipping stage (TS808/TS9),
+// Japanese Drive (type "TSDrive"): a theory model of the Tube Screamer's clipping stage (TS808/TS9),
 // built after docs/studies/ts9-vs-overdrive showed what our Overdrive misses.
 //
 // The circuit: a non-inverting op-amp. Its ground leg is 4.7k + 47 nF, so
@@ -41,7 +41,7 @@ constexpr double VRAIL = 3.5;             // op-amp output swing on 9 V
 constexpr double BASS_HZ = 60.0;          // coupling capacitors
 
 const EffectInfo INFO = [] {
-    EffectInfo i{"TSDrive", "TS Drive", "overdrive", "theory", "",
+    EffectInfo i{"TSDrive", "Japanese Drive", "overdrive", "theory", "",
                  "A Tube Screamer-style overdrive from the circuit: the clean signal plus a "
                  "diode-clipped copy of its mids and highs. Keeps the dynamics and the mid hump.",
                  "clean + clipped (op-amp feedback clipping), diode equation solved by Newton, op-amp rails",

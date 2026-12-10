@@ -345,6 +345,7 @@ function stageViewport(on) {
   const m = document.querySelector('meta[name=viewport]');
   if (m) m.setAttribute('content', on ? VIEWPORT + ', maximum-scale=1, user-scalable=no' : VIEWPORT);
   document.body.classList.toggle('stage-on', on);
+  if (window.syncTitleBar) syncTitleBar();               // (settings.js) the desktop title bar goes dark with Stage
   if (on) requestAnimationFrame(fitStageTiles);
 }
 

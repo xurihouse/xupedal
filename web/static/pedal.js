@@ -129,6 +129,7 @@ function renderPedal(changedId) {
   $('fxname').textContent = pedalLabel(fx.id);
   // where the model comes from (neutral grey, not the type colour), and its credits
   $('pv-origin').innerHTML = originTag(fx.origin) + (fx.source ? `<span class="pv-source">${esc(fx.source)}</span>` : '');
+  renderMissing(fx);
   if (window.renderPedalPreset) renderPedalPreset();
   // the scope shows this pedal's own input and output
   $('scope-title').textContent = 'Waveform · ' + pedalLabel(fx.id) + ' in vs out';
@@ -175,6 +176,65 @@ function renderPedal(changedId) {
   syncControls();
 }
 
+// A pedal whose files are missing (God's Cab without irs/, a capture without
+// its .nam; the sound passes it): a red "Files missing" in place of the
+// Engaged pill, a red line under the name, a box saying what to get and where
+// to put it, and the pedal's own controls dimmed (html.pv-missing). The
+// board card says it too (board.js, phone.js).
+const pvExt = (url, text) => `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(text)} ↗</a>`;
+function missingLabel(p) { return p.missing.what === 'ir' ? 'IR files missing' : 'Capture file missing'; }
+function missingBoxHTML(fx) {
+  const m = fx.missing, onPi = HOST !== 'desktop';
+  const where = `<code>${esc(m.folder)}</code>${onPi ? ' on the Pi' : ''}`;
+  const steps = m.what === 'ir'
+    ? [`Download ${pvExt(SOUNDS[0][1], "God's Cab 1.4")} by SignalsAudio.`,
+       `Unzip it and copy its <b>48 kHz</b> folder's contents into ${where}.`]
+    : [`Download the capture from ${pvExt('https://www.tone3000.com', 'TONE3000')} (free account).`,
+       `Put it in ${where}, with the folder and file name the ${pvExt('https://github.com/xurihouse/xupedal#readme', 'README')} gives.`];
+  const intro = m.what === 'ir'
+    ? "God's Cab plays recordings of a real 4x12 cabinet (impulse responses) that can't come with Xupedal. Get them once, for free:"
+    : `${esc(pedalLabel(fx.id))} is a neural capture (a .nam file) that can't come with Xupedal. Get it once, for free:`;
+  return `${intro}<ol>${[...steps, 'Then press <b>Look for new files</b>.'].map(t => `<li>${t}</li>`).join('')}</ol>
+    Until then the sound passes through this pedal unchanged.
+    <div class="pv-miss-btns">${m.open ? `<button class="btn-line pv-miss-open">Open ${m.what === 'ir' ? 'IR' : 'capture'} folder</button>` : ''}
+      <button class="btn-line lff-btn">Look for new files</button></div>
+    <p class="lff-msg" hidden></p>`;
+}
+function renderMissing(fx) {
+  const m = fx.missing;
+  document.documentElement.classList.toggle('pv-missing', !!m);
+  let tag = $('pv-miss-tag'), line = $('pv-miss-line'), box = $('pv-miss-box');
+  if (!tag) {
+    tag = document.createElement('span'); tag.id = 'pv-miss-tag'; tag.className = 'pv-miss-tag'; tag.textContent = 'Files missing';
+    $('pill').after(tag);
+    line = document.createElement('div'); line.id = 'pv-miss-line'; line.className = 'pv-miss-line';
+    $('pv-origin').after(line);
+    box = document.createElement('div'); box.id = 'pv-miss-box'; box.className = 'pv-miss-box';
+    $('cab-select').before(box);
+  }
+  tag.hidden = line.hidden = box.hidden = !m;
+  $('pill').hidden = !!m;
+  if (!m) { box.innerHTML = ''; return; }
+  line.textContent = missingLabel(fx);
+  box.innerHTML = missingBoxHTML(fx);
+  const open = box.querySelector('.pv-miss-open');
+  if (open) open.onclick = () => send({ type: 'open_folder', what: m.what });
+}
+
+// "Look for new files" (the Library header, a "files missing" pedal's box):
+// the Pi or this computer reads irs/ and nam/ again; the answer comes back as
+// "files_found" and shows under every such button (lffDone, from app.js).
+document.addEventListener('click', e => {
+  const b = e.target.closest('.lff-btn');
+  if (!b || b.disabled) return;
+  document.querySelectorAll('.lff-btn').forEach(x => { x.disabled = true; x.dataset.label = x.textContent; x.textContent = 'Looking…'; });
+  send({ type: 'look_for_files' });
+});
+function lffDone(text) {
+  document.querySelectorAll('.lff-btn').forEach(x => { x.disabled = false; x.textContent = x.dataset.label || 'Look for new files'; });
+  document.querySelectorAll('.lff-msg').forEach(p => { p.textContent = text; p.hidden = false; });
+}
+
 function drawKnob(key) {
   const fx = S.pedals[S.sel], el = knobEls[key];
   if (!el || !fx || !fx.params[key]) return;
@@ -187,6 +247,7 @@ function syncControls() {
   const fx = S.pedals[S.sel];
   if (!fx) return;
   const pill = $('pill');
+  pill.hidden = !!fx.missing;                    // "Files missing" stands in its place (renderMissing)
   pill.classList.toggle('off', fx.bypass);
   pill.querySelector('span').textContent = fx.bypass ? 'Bypassed' : 'Engaged';
   skSync($('knobs').querySelector('[data-selknob]'), fx);
@@ -308,7 +369,9 @@ function drawScope() {
   ctx.setLineDash([]);
   if (!onPath) {
     ctx.fillStyle = LABEL; ctx.font = '13px "Space Grotesk", sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('Not on a complete signal path: no signal through this pedal', w / 2, mid - 12);
+    const miss = S.pedals[S.sel] && S.pedals[S.sel].missing;     // not in the engine's chain: the sound passes it
+    ctx.fillText(miss ? 'Files missing: the sound passes through this pedal unchanged'
+      : 'Not on a complete signal path: no signal through this pedal', w / 2, mid - 12);
     return;
   }
   if (!sIn) return;

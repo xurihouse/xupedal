@@ -18,6 +18,24 @@ Xupedal is licensed under the GNU General Public License, version 3 or later
 
 None of these are copied into this repository; the installer gets them.
 
+## The Windows version
+
+The Windows download (`Xupedal-Setup.exe`) is built with the same libraries as above, taken
+from [vcpkg](https://vcpkg.io) (`cpp/vcpkg.json`), and brings these along:
+
+| What | Used for | Licence |
+|---|---|---|
+| [PortAudio](https://www.portaudio.com) built with the [Steinberg ASIO SDK](https://www.steinberg.net/developers/) | audio through ASIO drivers | PortAudio: MIT; ASIO SDK: GPL-3.0 (Steinberg offers it under the GPLv3 or its own licence; Xupedal uses the GPLv3, so the Windows build is GPL-3.0) |
+| [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) SDK (`WebView2Loader.dll`) | the app window, which shows the page with the Edge engine built into Windows | BSD-3-Clause |
+| [Python](https://www.python.org) 3.13 (embeddable package) | runs the web server | PSF License |
+| [FastAPI](https://fastapi.tiangolo.com), [Uvicorn](https://www.uvicorn.org), [Starlette](https://www.starlette.io), [Pydantic](https://docs.pydantic.dev), [websockets](https://websockets.readthedocs.io) and their helpers (anyio, click, h11, httptools, idna, python-dotenv, PyYAML, watchfiles, typing-extensions, annotated-types, opentelemetry-api) | web server | MIT, BSD-3-Clause, PSF-2.0 or Apache-2.0 (each package's licence file is in its folder under `python\Lib\site-packages`) |
+| [NumPy](https://numpy.org), [SciPy](https://scipy.org) | audio buffers; converting uploaded riffs | BSD-3-Clause (with the bundled libraries their licence files list) |
+| Microsoft Visual C++ runtime (`msvcp140.dll`, `vcruntime140*.dll`) | runs the C++ programs | Microsoft's redistributable licence |
+| [Inno Setup](https://jrsoftware.org/isinfo.php) by Jordan Russell and Martijn Laan | makes the installer (not part of the installed app) | free for any use |
+
+Windows' own Media Foundation decodes uploaded MP3, M4A, FLAC and WMA riffs; it is part of
+Windows, not shipped with Xupedal.
+
 ## Fonts (included)
 
 | Font | Licence | Files |

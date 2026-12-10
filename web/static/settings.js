@@ -6,6 +6,14 @@
 // app open the way they were left. A copy in this browser (localStorage) puts
 // the theme on before the page first draws; the Pi's copy wins on connect.
 
+// which computer serves this page: "pi" (the Raspberry Pi) or "desktop" (the Windows
+// app, set by webapp.py). Texts that name the Pi say "this computer" on the desktop.
+const HOST = document.documentElement.dataset.host || 'pi';
+const THE_PI = HOST === 'desktop' ? 'this computer' : 'the Pi';
+document.addEventListener('DOMContentLoaded', () => {
+  if (HOST === 'desktop') document.querySelectorAll('.the-pi').forEach(e => { e.textContent = THE_PI; });
+});
+
 const SETTINGS_KEY = 'xupedal.settings';
 const SETTINGS_DEFAULT = { theme: 'dark', size: 'compact', cable: '#FF8A3D', cableW: 2, jack: 'auto', boardBg: 'auto',
   libFilters: false, stageMode: 'pedals', stageLayout: 'grid', boardMode: 'hand', cpuMeter: 'off' };
@@ -46,9 +54,22 @@ function applySettings() {
 }
 applySettings();
 
+// the desktop app's title bar takes the page's colours: the theme's background and
+// text, dark while Stage (always dark) is open (app.cpp gets "titlebar dark|light #bg #text")
+function syncTitleBar() {
+  const wv = window.chrome && window.chrome.webview;
+  if (!wv) return;
+  const stage = document.body && document.body.classList.contains('stage-on');
+  const css = getComputedStyle(document.documentElement), v = k => css.getPropertyValue(k).trim();
+  const dark = stage || SETTINGS.theme !== 'light';
+  wv.postMessage(stage ? 'titlebar dark #07090D #C9D1DB' : `titlebar ${dark ? 'dark' : 'light'} ${v('--bg')} ${v('--text')}`);
+}
+syncTitleBar();
+
 function settingsChanged() {
   cacheSettings();
   applySettings();
+  syncTitleBar();
   if (window.readColours) readColours();         // canvas plots
   if (window.renderAll) renderAll();             // cards, chips and the board size
   renderSettings();
@@ -71,7 +92,7 @@ const SETTINGS_SECTIONS = [
   ['devices', 'Devices', 'Audio interface and guitar input'],
   ['audio', 'Audio engine', 'Sample rate, block size, latency', 'soon'],
   ['controls', 'Controls', 'Keyboard shortcuts, footswitch, MIDI', 'soon'],
-  ['about', 'About', 'Version, credits, engine and this Pi'],
+  ['about', 'About', 'Version, credits, engine and ' + (HOST === 'desktop' ? 'this computer' : 'this Pi')],
 ];
 let settingsPage = 'menu';
 
@@ -144,7 +165,7 @@ function renderAppearance(box) {
       ${row('jack', 'jack', 'Jacks', JACK_COLOURS, h(nameOf(JACK_COLOURS, SETTINGS.jack)))}${panel('jack')}
       ${S.hello && S.hello.cpu_meter ? `<div class="ap-row" title="An estimated CPU load bar on the Board (on the Stage only when it's red)"><span class="ap-label">CPU meter</span>${seg('cpuMeter', [['off', 'Off'], ['on', 'On']])}</div>` : ''}
     </div>
-    <div class="set-foot"><span class="set-hint">Saved on the Pi</span>
+    <div class="set-foot"><span class="set-hint">Saved on ${THE_PI}</span>
       <button class="btn-line" id="set-reset">Back to defaults</button></div>`;
   box.querySelectorAll('[data-set]').forEach(b => { b.onclick = () => setSetting(b.dataset.set, b.dataset.val); });
   box.querySelectorAll('.ap-exp').forEach(b => {
@@ -187,7 +208,7 @@ function renderAppearance(box) {
 let devKey = '';                                   // what the page shows: re-drawn only when it changes
 function devState() {
   const d = (S.dev || {}), list = S.devices || [];
-  return JSON.stringify([list, d.device, d.want_device, d.input, d.inputs, d.outputs, d.audio_note, d.latency]);
+  return JSON.stringify([list, d.device, d.want_device, d.input, d.inputs, d.outputs, d.audio_note, d.latency, d.buffer]);
 }
 // from app.js: the device list changed, or a status frame came
 function devicesChanged() {
@@ -211,13 +232,24 @@ function renderDevices(box) {
   const live = S.audio === 'live' && d.device;
   const want = d.want_device || '';
   const what = c => c.in && c.out ? `${c.in} in · ${c.out} out` : c.in ? 'input only' : c.out ? 'output only' : 'no audio';
+  // Windows: ASIO drivers are the low-latency ones (the Pi's list has no such flag)
+  const speed = c => !(c.in && c.out) ? '' : c.asio === true ? ' · low latency' : c.asio === false ? ' · slower' : '';
   let opts = `<option value="" ${want === '' ? 'selected' : ''}>Automatic (the first one found)</option>`;
-  opts += list.map(c => `<option value="${h(c.id)}" ${c.id === want ? 'selected' : ''} ${c.in && c.out ? '' : 'disabled'}>${h(c.name)} (${what(c)})</option>`).join('');
+  opts += list.map(c => `<option value="${h(c.id)}" ${c.id === want ? 'selected' : ''} ${c.in && c.out ? '' : 'disabled'}>${h(c.name)} (${what(c)})${speed(c)}</option>`).join('');
   if (want && !list.some(c => c.id === want)) opts += `<option value="${h(want)}" selected>${h(want)} (not connected)</option>`;
   const state = live
     ? `<span class="dev-dot on"></span>${h(d.device_name)} is on${d.latency ? ` · latency ${d.latency[0]} / ${d.latency[1]} ms` : ''}`
     : `<span class="dev-dot"></span>${h(d.audio_note || 'No audio device open')}`;
   const card = list.find(c => c.id === d.device);
+  // Windows only: the driver's buffer; the effects still run in 64-sample blocks
+  const buf = (SETTINGS.audio && SETTINGS.audio.buffer) || 64;
+  const bufSec = HOST !== 'desktop' ? '' : `
+    <section class="set-sec">
+      <h3>Buffer size</h3>
+      <select class="set-select" id="dev-buf" aria-label="Buffer size">${[64, 128, 256].map(n =>
+        `<option value="${n}" ${n === buf ? 'selected' : ''}>${n} samples · ${(n / 48).toFixed(1)} ms${n === 64 ? ' (default)' : ''}</option>`).join('')}</select>
+      <p class="set-hint">If you hear clicks, try a bigger buffer: fewer clicks, a little more delay. The sound of the pedals doesn't change. Changing it restarts the sound for about a second.</p>
+    </section>`;
   const defIn = card ? card.default_input : 0;
   const ins = live ? Array.from({ length: d.inputs }, (_, i) =>
     `<option value="${i}" ${i === d.input ? 'selected' : ''}>Input ${i + 1}${i === defIn ? ' (default)' : ''}</option>`).join('') : '';
@@ -228,8 +260,8 @@ function renderDevices(box) {
       <h3>Audio interface</h3>
       <select class="set-select" id="dev-sel" aria-label="Audio interface">${opts}</select>
       <p class="set-hint dev-state${live ? '' : ' warn'}">${state}</p>
-      <p class="set-hint">Sound comes in and goes out through the same device. Devices without an input (like the Pi's HDMI) can't be chosen.</p>
-    </section>
+      <p class="set-hint">Sound comes in and goes out through the same device. Devices without an input (like ${HOST === 'desktop' ? 'a monitor' : "the Pi's HDMI"}) can't be chosen.</p>
+    </section>${bufSec}
     <section class="set-sec">
       <h3>Guitar input</h3>
       ${live ? `<select class="set-select" id="dev-in" aria-label="Guitar input">${ins}</select>
@@ -241,8 +273,10 @@ function renderDevices(box) {
       <h3>Output</h3>
       <p class="set-hint">${live ? (d.outputs >= 2 ? 'Outputs 1 and 2 (the same sound on both)' : 'Output 1') : '–'}</p>
     </section>
-    <div class="set-foot"><span class="set-hint">Saved on the Pi: the engine opens this device after a restart too.</span></div>`;
+    <div class="set-foot"><span class="set-hint">Saved on ${THE_PI}: the engine opens this device after a restart too.</span></div>`;
   box.querySelector('#dev-sel').onchange = e => send({ type: 'audio_device', device: e.target.value });
+  const db = box.querySelector('#dev-buf');
+  if (db) db.onchange = e => send({ type: 'audio_device', buffer: +e.target.value });
   const di = box.querySelector('#dev-in');
   if (di) di.onchange = e => send({ type: 'audio_device', input: +e.target.value, for: d.device });
   box.querySelector('#set-close').onclick = () => showSettings(false);
@@ -252,21 +286,9 @@ function renderDevices(box) {
 
 // ------------------------------------------------------------------ About
 // The software (version, copyright, licence, links), what runs right now
-// (engine) and on what (this Pi, the network), the credits. The lab also
+// (engine) and on what (this Pi, the network), the sounds' sources. The lab also
 // shows its study log (docs/project.json: vision, phases, concepts; absent in
 // the public release). Asked from the Pi when opened, then every 2 s.
-const CREDITS = [   // [name, link, what it does here, licence]
-  ['PortAudio', 'https://www.portaudio.com', 'audio in and out', 'MIT'],
-  ['FFTW 3', 'https://www.fftw.org', 'fast convolution for the cab', 'GPL-2.0-or-later'],
-  ['NeuralAmpModelerCore', 'https://github.com/sdatkinson/NeuralAmpModelerCore', 'plays the neural captures', 'MIT'],
-  ['Eigen', 'https://eigen.tuxfamily.org', 'maths for the captures', 'MPL-2.0'],
-  ['nlohmann/json', 'https://github.com/nlohmann/json', 'engine messages', 'MIT'],
-  ['FastAPI', 'https://fastapi.tiangolo.com', 'web server', 'MIT'],
-  ['Uvicorn', 'https://www.uvicorn.org', 'web server', 'BSD-3-Clause'],
-  ['NumPy', 'https://numpy.org', 'audio buffers', 'BSD-3-Clause'],
-  ['Space Grotesk', 'https://github.com/floriankarsten/space-grotesk', 'font', 'OFL-1.1'],
-  ['JetBrains Mono', 'https://github.com/JetBrains/JetBrainsMono', 'font', 'OFL-1.1'],
-];
 const SOUNDS = [    // not included: each user downloads them (README)
   ['God\'s Cab', 'https://web.archive.org/web/20150325152659/http://www.signalsaudio.com/free/Gods_Cab_1.4.zip', 'free Mesa cabinet impulse responses, by SignalsAudio'],
   ['TONE3000', 'https://www.tone3000.com', 'the built-in neural captures, by their creators'],
@@ -285,7 +307,7 @@ function renderAbout(box) {
   const head = `<div class="rp-head"><button class="set-back" id="set-back" aria-label="Back to Settings">‹ <span class="eyebrow">ABOUT</span></button>
       <button class="btn-mini-ico" id="set-close" aria-label="Close">×</button></div>`;
   if (!d) {
-    box.innerHTML = head + '<p class="set-hint">Asking the Pi…</p>';
+    box.innerHTML = head + '<p class="set-hint">Asking ' + THE_PI + '…</p>';
   } else {
     const pj = d.project || {}, a = d.app || {}, e = d.engine, sy = d.system, nw = d.network, c = d.content;
     const up = s => s >= 86400 ? Math.floor(s / 86400) + ' d ' + Math.floor(s % 86400 / 3600) + ' h'
@@ -301,7 +323,7 @@ function renderAbout(box) {
     box.innerHTML = head + `
       <section class="ab-hero">
         <span class="ab-logo">XUPEDAL</span>
-        <p>A guitar pedal simulator for the Raspberry Pi 5: real-time effects, neural captures and cabinet impulse responses, played from a browser on a laptop or phone.</p>
+        <p>${HOST === 'desktop' ? 'A guitar pedal simulator for desktop: real-time effects, neural captures and cabinet impulse responses, played through your audio interface.' : 'A guitar pedal simulator for the Raspberry Pi 5: real-time effects, neural captures and cabinet impulse responses, played from a browser on a laptop or phone.'}</p>
         <span class="ab-ver">version ${h(a.version)} · build ${h(d.version.commit)}${d.version.date ? ' · ' + h(d.version.date) : ''}</span>
         <span class="ab-copy">© ${h(a.year)} ${h(a.author)}</span>
         <span class="ab-links">${a.source ? ext(a.source, 'Source code ↗') : ''}${a.website ? ext(a.website, 'Website ↗') : ''}</span>
@@ -328,20 +350,19 @@ function renderAbout(box) {
         ${row('Presets', c.presets)}
         ${row('On the board', `${c.pedals} pedals`)}
       </section>
-      <section class="set-sec"><h3>This Pi</h3>
-        ${row('Board', h(sy.model))}
-        ${row('System', h(sy.os) + ' · Linux ' + h(sy.kernel))}
+      <section class="set-sec"><h3>${HOST === 'desktop' ? 'This computer' : 'This Pi'}</h3>
+        ${HOST === 'desktop' ? '' : row('Board', h(sy.model))}
+        ${row('System', HOST === 'desktop' ? h(sy.os) : h(sy.os) + ' · Linux ' + h(sy.kernel))}
         ${sy.temp_c !== null ? row('CPU temperature', sy.temp_c + ' °C') : ''}
-        ${row('CPU load (1/5/15 min)', sy.load_avg.join(' / '))}
-        ${row('Network', nw.mode === 'hotspot' ? 'its own hotspot "Xupedal"' : nw.mode === 'wifi' ? 'home Wi-Fi' : 'not connected')}
-        ${row('Address', [host, ...nw.addresses.filter(x => !x.includes(':'))].filter(Boolean).map(a => h(a) + ':8000').join('<br>'))}
-        ${row('Login', nw.login ? 'on' : 'off')}
+        ${sy.load_avg.length ? row('CPU load (1/5/15 min)', sy.load_avg.join(' / ')) : ''}
+        ${HOST === 'desktop' ? '' : row('Network', nw.mode === 'hotspot' ? 'its own hotspot "Xupedal"' : nw.mode === 'wifi' ? 'home Wi-Fi' : 'not connected')}
+        ${HOST === 'desktop' ? '' : row('Address', [host, ...nw.addresses.filter(x => !x.includes(':'))].filter(Boolean).map(a => h(a) + ':8000').join('<br>'))}
+        ${HOST === 'desktop' ? '' : row('Login', nw.login ? 'on' : 'off')}
       </section>
       <section class="set-sec"><h3>Credits</h3>
-        <ul class="ab-cred">${CREDITS.map(([n, u, w, l]) => `<li>${ext(u, n)}<span>${h(w)}</span><b>${h(l)}</b></li>`).join('')}</ul>
         <h4 class="ab-sub">Sounds (not included: you download them)</h4>
         <ul class="ab-cred">${SOUNDS.map(([n, u, w]) => `<li>${u ? ext(u, n) : h(n)}<span>${h(w)}</span></li>`).join('')}</ul>
-        <p class="set-hint">Code written with Claude Code (Anthropic).</p>
+        <p class="set-hint">Code written with Claude Code (Anthropic).${a.source ? ` ${ext(a.source + '/blob/main/THIRD_PARTY.md', 'Libraries and their licences ↗')}` : ''}</p>
       </section>
       <section class="set-sec"><h3>Licence</h3>
         <p class="set-hint ab-lic">Xupedal is free software: you can share it and change it under the terms of the GNU General Public License,

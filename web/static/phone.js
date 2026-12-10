@@ -306,12 +306,14 @@ function phPresetCard() {
 function phRowHTML(id, loose) {
   const p = S.pedals[id];
   const [c, cl, cd, tl] = typeOf(p.kind);
-  const on = !p.bypass;
-  return `<div class="ph-row${on ? ' on' : ''}${loose ? ' loose' : ' linked'}" data-id="${id}" style="--c:${c};--cl:${cl};--cd:${cd}">
+  const on = !p.bypass && !p.missing;
+  // files missing (pedal.js renderMissing): a red line instead of the switch; a tap opens the pedal view
+  return `<div class="ph-row${on ? ' on' : ''}${p.missing ? ' missing' : ''}${loose ? ' loose' : ' linked'}" data-id="${id}" style="--c:${c};--cl:${cl};--cd:${cd}">
     <i class="ph-strip"></i>
     <div class="ph-rtext"><span class="ph-rtype">${esc(tl)}</span><span class="ph-rname">${esc(pedalLabel(id))}</span>
       <span class="ph-rsum">${esc(pedalSummary(p))}</span></div>
-    <button class="ph-sw" role="switch" aria-checked="${on}" aria-label="${esc(pedalLabel(id))} ${on ? 'on' : 'off'}"><i></i></button>
+    ${p.missing ? `<span class="ph-miss">${missingLabel(p)}</span>`
+      : `<button class="ph-sw" role="switch" aria-checked="${on}" aria-label="${esc(pedalLabel(id))} ${on ? 'on' : 'off'}"><i></i></button>`}
     <span class="ph-chev">${phIco('chev', 18)}</span></div>`;
 }
 // the CPU meter: "cpu x%" in the header, green/amber/red by zone (cpumeter.js;
@@ -1559,7 +1561,7 @@ function phRfDelete(id) {
   if (!s) return;
   const body = document.createElement('div');
   body.className = 'ph-ed-sheetbody';
-  body.innerHTML = `<p>${s.mine ? 'Deletes the file from riffs/ on the Pi, for good.' : id === 'take' ? 'Deletes od_take1.wav on the Pi, for good.' : 'Removes it from the app, for good.'}</p>
+  body.innerHTML = `<p>${s.mine ? 'Deletes the file from riffs/ on ' + THE_PI + ', for good.' : id === 'take' ? 'Deletes od_take1.wav on ' + THE_PI + ', for good.' : 'Removes it from the app, for good.'}</p>
     <button class="ph-pv-wide ph-ed-wide ph-ed-del" data-a="go">Delete ${esc(phRiffName(s.name))}</button>`;
   phOpenSheet({ eyebrow: 'RIFF', title: phRiffName(s.name), body });
   body.querySelector('[data-a=go]').onclick = () => { phCloseSheet(); send({ type: 'riff_delete', id }); };
@@ -1572,12 +1574,12 @@ async function phRfUpload(file) {
   try {
     const r = await fetch('/riffs/upload?name=' + encodeURIComponent(file.name),
       { method: 'POST', body: file, headers: { 'Content-Type': 'application/octet-stream' } });
-    const j = await r.json().catch(() => ({ error: 'the Pi gave no answer (' + r.status + ')' }));
+    const j = await r.json().catch(() => ({ error: THE_PI + ' gave no answer (' + r.status + ')' }));
     if (!r.ok) throw new Error(j.error || r.status);
     say(`Added ${j.id.slice(5)}: playing it now.`, 'ok');
     send({ type: 'source', id: j.id });
   } catch (e) {
-    say('Not added: ' + (e instanceof TypeError ? 'the upload was cut off (file too big, or the Pi is offline)' : e.message), 'bad');
+    say('Not added: ' + (e instanceof TypeError ? 'the upload was cut off (file too big, or ' + THE_PI + ' is offline)' : e.message), 'bad');
   } finally {
     if ($('ph-rf-pick')) $('ph-rf-pick').disabled = false;
     if ($('ph-rf-file')) $('ph-rf-file').value = '';
@@ -1857,7 +1859,7 @@ function phEdDelete(st, def) {
   const cur = upLibEntry(phEd.type), defName = ((cur.user.settings.find(x => x.file === def)) || {}).name || 'the default';
   const body = document.createElement('div');
   body.className = 'ph-ed-sheetbody';
-  body.innerHTML = `<p>Its capture file is deleted from the Pi; this can't be undone.</p>
+  body.innerHTML = `<p>Its capture file is deleted from ${THE_PI}; this can't be undone.</p>
     ${ps.length ? `<p>${ps.length === 1 ? 'This preset plays it and will switch' : `These ${ps.length} presets play it and will switch`} to <b>${esc(defName)}</b>:</p>
       <ul>${ps.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : '<p>No preset plays it.</p>'}
     ${nb ? `<p>The pedal on the board plays it now: it switches to <b>${esc(defName)}</b> too.</p>` : ''}
@@ -1910,10 +1912,10 @@ function renderMore() {
     </div>
     <div class="ph-eye ph-sec">XUPEDAL</div>
     <div class="ph-group">
-      <button class="ph-mrow" id="ph-m-about">${phIco('info')}<span class="ph-ml">About<small>Version, credits, engine and this Pi</small></span>${phIco('chev', 16)}</button>
+      <button class="ph-mrow" id="ph-m-about">${phIco('info')}<span class="ph-ml">About<small>Version, credits, engine and ${HOST === 'desktop' ? 'this computer' : 'this Pi'}</small></span>${phIco('chev', 16)}</button>
     </div>
     <div class="ph-stats" id="ph-stats"></div>
-    <div class="ph-more-foot"><span>Saved on the Pi</span><button class="ph-pv-wide" id="ph-m-reset">Back to defaults</button></div>`;
+    <div class="ph-more-foot"><span>Saved on ${THE_PI}</span><button class="ph-pv-wide" id="ph-m-reset">Back to defaults</button></div>`;
   $('ph-more-close').onclick = phCloseMore;
   $('ph-m-src').onclick = phSourceSheet;
   $('ph-m-riffs').onclick = phRiffsOpen;

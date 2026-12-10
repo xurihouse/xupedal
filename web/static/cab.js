@@ -49,6 +49,7 @@ function cabOptions(sel) {
 function renderCab(fx, send) {
   const box = $('cab-select');
   const sel = fx.cab.sel, opt = cabOptions(sel);
+  const preview = !!fx.cab.missing;      // no IR files yet: the controls as they will be, dimmed (pedal.js renderMissing)
   const choose = (key, value) => {
     const e = cabPick(sel, key, value);
     if (!e) return;
@@ -75,7 +76,7 @@ function renderCab(fx, send) {
   const mics = group('Microphone', CAB_MICS.length + ' mics in the pack', 'Microphone');
   mics.classList.add('mics');
   for (const [m, desc] of CAB_MICS) {
-    if (!irCatalog.some(r => r[0] === m)) continue;
+    if (!preview && !irCatalog.some(r => r[0] === m)) continue;
     mics.append(btn(`<b>${m}</b><small>${desc}</small>`, sel.mic === m, false, () => choose('mic', m), 'opt mic'));
   }
 
@@ -101,7 +102,7 @@ function renderCab(fx, send) {
   posWrap.append(note);
 
   const dist = group('Distance', '', 'Mic distance');
-  for (const d of opt.dists) dist.append(btn(CAB_DIST[d], sel.dist === d, false, () => choose('dist', d)));
+  for (const d of (preview ? [sel.dist] : opt.dists)) dist.append(btn(CAB_DIST[d], sel.dist === d, false, () => choose('dist', d)));
 
   const pres = group('Amp presence during the capture', '', 'Presence');
   for (const p of [1, 2, 3, 4, 5]) pres.append(btn(String(p), sel.pres === p, !opt.pres.includes(p), () => choose('pres', p), 'opt sq'));
@@ -114,17 +115,17 @@ function renderCab(fx, send) {
 
   // under the hood
   const c = fx.cab;
-  $('cab-hood').innerHTML = [
+  $('cab-hood').innerHTML = preview ? '<div class="muted">Shows once the IR files are in.</div>' : [
     ['file', c.file], ['IR length', c.taps + ' samples'], ['tail', c.ms + ' ms'],
     ['99.9 % energy', 'in ' + c.ms999 + ' ms'], ['work, direct', (c.macs / 1e6).toFixed(1) + ' M mult-adds/s'],
   ].map(([k, v]) => `<div><span>${k}</span><span>${v}</span></div>`).join('');
-  $('cab-curve').textContent = '── ' + sel.mic + (sel.pos ? ' · ' + CAB_POS[sel.pos] : '') + ' · ' + CAB_DIST[sel.dist] +
+  $('cab-curve').textContent = preview ? 'shows once the IR files are in' : '── ' + sel.mic + (sel.pos ? ' · ' + CAB_POS[sel.pos] : '') + ' · ' + CAB_DIST[sel.dist] +
     ' · pres ' + sel.pres + (sel.ts ? ' · TS' : '');
 }
 
 // static plots of the loaded IR, redrawn every animation frame (cheap)
 function drawCabPlots(fx) {
-  if (!fx || !fx.cab) return;
+  if (!fx || !fx.cab || fx.cab.missing) return;
   const c = fx.cab, col = getComputedStyle(document.documentElement).getPropertyValue('--fx-light').trim();
   {
     const [ctx, w, h] = fitCanvas($('cab-resp'));

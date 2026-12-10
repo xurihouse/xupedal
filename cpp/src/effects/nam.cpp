@@ -32,6 +32,9 @@
 #include "NAM/dsp.h"
 #include "NAM/get_dsp.h"
 #include "../dsp.hpp"
+#if defined(__x86_64__) || defined(_M_X64)
+#include <xmmintrin.h>
+#endif
 
 namespace fs = std::filesystem;
 
@@ -112,6 +115,10 @@ struct FlushDenormals {
         asm volatile("msr fpcr, %0" : : "r"(saved | (uint64_t(1) << 24)));   // FZ
     }
     ~FlushDenormals() { asm volatile("msr fpcr, %0" : : "r"(saved)); }
+#elif defined(__x86_64__) || defined(_M_X64)               // desktop: SSE flush-to-zero + denormals-are-zero
+    unsigned saved;
+    FlushDenormals() : saved(_mm_getcsr()) { _mm_setcsr(saved | 0x8040); }
+    ~FlushDenormals() { _mm_setcsr(saved); }
 #endif
 };
 
@@ -231,7 +238,7 @@ void scan() {
         }
         if (!it->is_regular_file() || it->path().extension() != ".nam") continue;
         NamEntry e;
-        e.path = fs::relative(it->path(), root).string();
+        e.path = fs::relative(it->path(), root).generic_string();
         const std::string folder = e.path.substr(0, e.path.find('/'));
         bool user = false;
         if (folder == "user") {                          // user/<slug>/<file>: a setting of a user pedal
@@ -266,7 +273,7 @@ void scan() {
             e.knobs = {{"distortion", d}, {"filter", f}};
             e.order = int(d * 10) * 1000 + int(f * 10);
         } else if (e.pedal == "NamJCM800") {
-            e.setting = "Amp + 1960 V30 cab"; e.order = 1;
+            e.setting = "Amp + 60s 4x12 cab"; e.order = 1;
         } else {
             e.setting = stem; e.order = 1000000;
         }

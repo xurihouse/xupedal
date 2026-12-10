@@ -596,7 +596,7 @@ async function importPresets(file) {
   msg.textContent = 'Importing…'; msg.className = 'pr-msg';
   try {
     const r = await fetch('/presets/import', { method: 'POST', body: file, headers: { 'Content-Type': 'application/json' } });
-    const j = await r.json().catch(() => ({ error: 'no answer from the Pi (' + r.status + ')' }));
+    const j = await r.json().catch(() => ({ error: 'no answer from ' + THE_PI + ' (' + r.status + ')' }));
     if (!r.ok) throw new Error(j.error);
     msg.textContent = `Imported: ${j.added.join(', ')}` + (j.problems.length ? ` · skipped: ${j.problems.join('; ')}` : '');
     msg.className = 'pr-msg ok';
