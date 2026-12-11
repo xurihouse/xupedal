@@ -16,7 +16,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
 const SETTINGS_KEY = 'xupedal.settings';
 const SETTINGS_DEFAULT = { theme: 'dark', size: 'compact', cable: '#FF8A3D', cableW: 2, jack: 'auto', boardBg: 'auto',
-  libFilters: false, stageMode: 'pedals', stageLayout: 'grid', boardMode: 'hand', cpuMeter: 'off' };
+  libFilters: false, stageMode: 'pedals', stageLayout: 'grid', boardMode: 'hand', cpuMeter: 'off',
+  updateCheck: 'on' };
 // (zoom: the Board's zoom, 0.5-2, set with the wheel or a pinch; not in the defaults so an old
 // "size: large" still opens at 135 %)
 // cable colours to pick from; 'auto' = the theme's grey (lighter on dark, darker on light)
@@ -96,6 +97,25 @@ const SETTINGS_SECTIONS = [
 ];
 let settingsPage = 'menu';
 
+// "A new version is available" (webapp.py checks xupedal.com once a day): an orange
+// dot on the gear (phone: on More) and the About row, the note in About
+function updateNewer() { const u = S.hello && S.hello.update; return !!(u && u.newer); }
+function renderUpdateDot() {
+  const on = updateNewer();
+  const g = document.getElementById('setbtn');
+  if (g) { g.classList.toggle('has-dot', on); g.title = on ? 'Settings · a new version is available' : 'Settings'; }
+  const m = document.querySelector('#ph-tabs a[data-tab="more"]');
+  if (m) m.classList.toggle('has-dot', on);
+  if (typeof phMore !== 'undefined' && phMore) renderMore();   // phone: the About row's dot
+}
+function gotUpdate(u) {
+  if (S.hello) S.hello.update = u;
+  if (aboutData) aboutData.update = u;
+  renderUpdateDot();
+  const box = document.getElementById('setpanel');
+  if (box && !box.hidden && (settingsPage === 'menu' || settingsPage === 'about')) renderSettings();
+}
+
 function renderSettings() {
   const box = document.getElementById('setpanel');
   if (!box) return;
@@ -105,7 +125,7 @@ function renderSettings() {
   if (settingsPage === 'menu') {
     box.innerHTML = `<div class="set-menu-head eyebrow">SETTINGS</div>` + SETTINGS_SECTIONS.map(([k, t, sub, soon]) =>
       `<button class="set-item" data-page="${k}" role="menuitem" ${soon ? 'aria-disabled="true" disabled' : ''}>
-        <span class="set-item-txt"><b>${t}</b><small>${sub}</small></span>${soon ? '<span class="set-soon">soon</span>' : '<span class="set-chev" aria-hidden="true">›</span>'}</button>`).join('');
+        <span class="set-item-txt"><b>${t}${k === 'about' && updateNewer() ? ' <i class="upd-dot" title="A new version is available"></i>' : ''}</b><small>${sub}</small></span>${soon ? '<span class="set-soon">soon</span>' : '<span class="set-chev" aria-hidden="true">›</span>'}</button>`).join('');
     box.querySelectorAll('.set-item:not(:disabled)').forEach(b => {
       b.onclick = () => { settingsPage = b.dataset.page; renderSettings(); box.querySelector('button').focus(); if (settingsPage === 'about') askAbout(); };
     });
@@ -309,6 +329,7 @@ function renderAbout(box) {
   if (!d) {
     box.innerHTML = head + '<p class="set-hint">Asking ' + THE_PI + '…</p>';
   } else {
+    const u = d.update || (S.hello && S.hello.update) || {};
     const pj = d.project || {}, a = d.app || {}, e = d.engine, sy = d.system, nw = d.network, c = d.content;
     const up = s => s >= 86400 ? Math.floor(s / 86400) + ' d ' + Math.floor(s % 86400 / 3600) + ' h'
       : s >= 3600 ? Math.floor(s / 3600) + ' h ' + Math.floor(s % 3600 / 60) + ' min' : Math.floor(s / 60) + ' min';
@@ -325,6 +346,7 @@ function renderAbout(box) {
         <span class="ab-logo">XUPEDAL</span>
         <p>${HOST === 'desktop' ? 'A guitar pedal simulator for desktop: real-time effects, neural captures and cabinet impulse responses, played through your audio interface.' : 'A guitar pedal simulator for the Raspberry Pi 5: real-time effects, neural captures and cabinet impulse responses, played from a browser on a laptop or phone.'}</p>
         <span class="ab-ver">version ${h(a.version)} · build ${h(d.version.commit)}${d.version.date ? ' · ' + h(d.version.date) : ''}</span>
+        ${u.newer ? `<span class="ab-new"><i class="upd-dot"></i>Version ${h(u.latest)} is available. ${ext(u.url, 'Get it on xupedal.com ↗')}</span>` : ''}
         <span class="ab-copy">© ${h(a.year)} ${h(a.author)}</span>
         <span class="ab-links">${a.source ? ext(a.source, 'Source code ↗') : ''}${a.website ? ext(a.website, 'Website ↗') : ''}</span>
       </section>
@@ -335,6 +357,14 @@ function renderAbout(box) {
         ${pj.started ? `<p class="set-hint">Study project since ${h(pj.started)}.</p>` : ''}
         ${pj.concepts && pj.concepts.length ? `<details class="ab-concepts"><summary>${row('Concepts studied', pj.concepts.length)}</summary>
           <ul>${pj.concepts.map(x => `<li>${h(x)}</li>`).join('')}</ul></details>` : ''}</section>` : ''}
+      <section class="set-sec"><h3>Updates</h3>
+        <div class="ab-row"><span>Check for new versions</span><div class="seg seg-sm" role="group">${[['on', 'On'], ['off', 'Off']].map(([v, t]) =>
+          `<button data-set="updateCheck" data-val="${v}" aria-pressed="${(SETTINGS.updateCheck || 'on') === v}">${t}</button>`).join('')}</div></div>
+        <p class="set-hint">${(SETTINGS.updateCheck || 'on') === 'off' ? 'Off: Xupedal doesn\'t look for new versions.'
+          : u.newer ? 'A new version is out: download it from the website and install it over this one; your presets and settings stay.'
+          : u.latest ? `You have the newest version (${h(u.latest)}).`
+          : 'Once a day ' + THE_PI + ' asks xupedal.com for the newest version number (nothing else is sent); without internet it just waits.'}</p>
+      </section>
       <section class="set-sec"><h3>Right now</h3>
         ${row('Engine', `C++ · ${e.audio === 'live' ? 'live' : h(e.audio)}`)}
         ${row('Audio', `${e.rate / 1000} kHz · ${e.block} samples (${(e.block / e.rate * 1000).toFixed(2)} ms a block)`)}
@@ -363,12 +393,14 @@ function renderAbout(box) {
         <h4 class="ab-sub">Sounds (not included: you download them)</h4>
         <ul class="ab-cred">${SOUNDS.map(([n, u, w]) => `<li>${u ? ext(u, n) : h(n)}<span>${h(w)}</span></li>`).join('')}</ul>
         <p class="set-hint">Code written with Claude Code (Anthropic).${a.source ? ` ${ext(a.source + '/blob/main/THIRD_PARTY.md', 'Libraries and their licences ↗')}` : ''}</p>
+        <p class="set-hint">Product names in the pedals' descriptions are trademarks of their owners, who are not associated with Xupedal; they only say which gear was studied or captured.</p>
       </section>
       <section class="set-sec"><h3>Licence</h3>
         <p class="set-hint ab-lic">Xupedal is free software: you can share it and change it under the terms of the GNU General Public License,
         version 3 or (at your option) any later version. It comes with no warranty. ${ext('https://www.gnu.org/licenses/gpl-3.0.html', 'Read the licence ↗')}</p>
       </section>`;
   }
+  box.querySelectorAll('[data-set]').forEach(b => { b.onclick = () => setSetting(b.dataset.set, b.dataset.val); });
   box.querySelector('#set-close').onclick = () => showSettings(false);
   box.querySelector('#set-back').onclick = () => { settingsPage = 'menu'; renderSettings(); box.querySelector('button').focus(); };
 }

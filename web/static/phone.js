@@ -208,6 +208,7 @@ function phTabs() {
   phTab = phMore ? 'more' : view === 'pedal' ? 'board' : ['stage', 'presets', 'library', 'board'].includes(view) ? view : '';
   for (const a of document.querySelectorAll('#ph-tabs a')) {
     if (a.dataset.tab === phTab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    if (a.dataset.tab === 'more') a.classList.toggle('has-dot', updateNewer());   // a new version (settings.js)
   }
 }
 let phBeforeMore = 'board';
@@ -1134,7 +1135,7 @@ function phPresetsBuild() {
   phPresetsEvents();
 }
 const phPrNames = p => {
-  const nameOf = t => ((S.hello && S.hello.library.find(e => e.type === t)) || {}).name || (String(t).startsWith('User:') ? 'Deleted USER pedal' : t);
+  const nameOf = t => fxMeta(t).name || (String(t).startsWith('User:') ? 'Deleted USER pedal' : t);
   const n = p.chain.length;
   return n ? `${n} pedal${n === 1 ? '' : 's'} · ${p.chain.map(([t]) => nameOf(t)).join(', ')}` : 'no pedals on the cable path';
 };
@@ -1279,7 +1280,7 @@ function phLibCards() {
   return libCards().map((c, i) => ({ ...c, desc: c.desc || '', learn: c.learn || '', source: c.source || '',
     planned: c.status !== 'built', type: c.type || 'planned:' + i }));
 }
-const phLibLine = c => c.planned ? (c.real ? c.real + ' · ' : '') + 'planned: ' + c.learn : c.user ? `${c.desc ? c.desc.split(/(?<=\.)\s/)[0] + ' · ' : ''}${c.user.settings.length} setting${c.user.settings.length === 1 ? '' : 's'}`
+const phLibLine = c => c.planned ? 'planned: ' + c.learn : c.user ? `${c.desc ? c.desc.split(/(?<=\.)\s/)[0] + ' · ' : ''}${c.user.settings.length} setting${c.user.settings.length === 1 ? '' : 's'}`
   : (c.desc.split(/(?<=\.)\s/)[0] || c.learn);
 function renderPhoneLibrary() {
   const all = phLibCards(), cur = presetById(S.preset.id);
@@ -1321,7 +1322,7 @@ function phLibDetails(type) {
   if (!c) return;
   const body = document.createElement('div');
   body.className = 'ph-ed-sheetbody ph-lib-det';
-  body.innerHTML = c.planned ? `<p>Not built yet: it's in the plan.${c.real ? ` A model of the ${esc(c.real)}.` : ''}</p>
+  body.innerHTML = c.planned ? `<p>Not built yet: it's in the plan.</p>
     ${c.learn ? `<p><b>You'll learn:</b> ${esc(c.learn)}</p>` : ''}${c.note ? `<p class="ph-lib-src">${esc(c.note)}</p>` : ''}` :
     `${c.desc ? `<p>${esc(c.desc)}</p>` : ''}${c.learn ? `<p><b>You'll learn:</b> ${esc(c.learn)}</p>` : ''}
     ${c.source ? `<p class="ph-lib-src">${esc(c.source)}</p>` : ''}${c.user ? `<p class="ph-lib-src">${c.user.settings.length} setting${c.user.settings.length === 1 ? '' : 's'}</p>` : ''}
@@ -1912,7 +1913,7 @@ function renderMore() {
     </div>
     <div class="ph-eye ph-sec">XUPEDAL</div>
     <div class="ph-group">
-      <button class="ph-mrow" id="ph-m-about">${phIco('info')}<span class="ph-ml">About<small>Version, credits, engine and ${HOST === 'desktop' ? 'this computer' : 'this Pi'}</small></span>${phIco('chev', 16)}</button>
+      <button class="ph-mrow" id="ph-m-about">${phIco('info')}<span class="ph-ml">About${updateNewer() ? '<i class="upd-dot" title="A new version is available"></i>' : ''}<small>Version, credits, engine and ${HOST === 'desktop' ? 'this computer' : 'this Pi'}</small></span>${phIco('chev', 16)}</button>
     </div>
     <div class="ph-stats" id="ph-stats"></div>
     <div class="ph-more-foot"><span>Saved on ${THE_PI}</span><button class="ph-pv-wide" id="ph-m-reset">Back to defaults</button></div>`;

@@ -3,6 +3,16 @@
 What changed in each release of Xupedal, newest first. Versions follow the
 `VERSION` file; the app shows it in Settings → About.
 
+## 0.2.1 – 2026-12-11
+
+- The header stays at the top while the page scrolls.
+- Tidy up is now an icon next to the board tools.
+- Xupedal tells you when a new version is out.
+- Presets on Stage play fully on a fresh install.
+- New preset Broken Radio from Mars, also on Stage.
+- New names for the Library's pedals and their descriptions.
+- A trademark note in Settings → About and the README.
+
 ## 0.2.0 – 2026-12-10
 
 - **Xupedal for Windows (beta).** The same app, pedals, presets and pages as on

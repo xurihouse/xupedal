@@ -59,7 +59,7 @@
      "b1600_db": 3.800000000000008,
      "b3200_db": 3.2000000000000135,
      "b6400_db": 2.4000000000000057,
-     "level_db": -2.0
+     "level_db": -0.68
     }
    },
    {
@@ -79,22 +79,13 @@
    },
    {
     "id": "p5",
-    "type": "IRCab",
+    "type": "CabSim",
     "xy": [
      260.0,
      335.0
     ],
     "bypass": false,
-    "values": {
-     "trim_db": -7.5
-    },
-    "ir": {
-     "mic": "SM57",
-     "ts": false,
-     "dist": "1_inch",
-     "pos": "cone_near",
-     "pres": 3
-    }
+    "values": {}
    }
   ],
   "cables": [

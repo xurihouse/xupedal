@@ -152,6 +152,59 @@ APP = {"name": "Xupedal", "author": "Ramon Rocha Moreira", "year": "2026",
        "website": "https://xupedal.com"}
 
 
+# "A new version is available" (2026-12-11): once a day the app asks the website for
+# the newest version number (version.json, written by tools/release.py). Nothing is
+# sent but a plain request; no internet (the Pi's hotspot) = quietly no answer.
+# Settings > About can switch it off (setting updateCheck "off").
+UPDATE_URL = os.environ.get("XUPEDAL_UPDATE_URL", "https://xupedal.com/version.json")   # (the env var: tests)
+UPDATE_PAGE = "https://xupedal.com"
+UPDATE_EVERY_S = 24 * 3600
+latest_version = None
+
+
+def _vtuple(v):
+    return tuple(int(x) for x in re.findall(r"\d+", str(v))[:3]) or (0,)
+
+
+def update_state():
+    """What the page shows: the running version, the newest known one, whether
+    it is newer (only while the check is on) and the page to get it from."""
+    cur = _read(ROOT / "VERSION") or "?"
+    on = settings.get("updateCheck", "on") != "off"
+    newer = bool(on and latest_version and cur != "?" and _vtuple(latest_version) > _vtuple(cur))
+    return {"current": cur, "latest": latest_version if on else None, "newer": newer, "url": UPDATE_PAGE}
+
+
+def _fetch_latest():
+    import urllib.request
+    req = urllib.request.Request(UPDATE_URL, headers={"User-Agent": "Xupedal", "Cache-Control": "no-cache"})
+    with urllib.request.urlopen(req, timeout=10) as r:
+        v = json.loads(r.read(4096).decode("utf-8")).get("version")
+    return v if isinstance(v, str) and re.fullmatch(r"\d+(\.\d+){0,2}", v) else None
+
+
+update_wake = None                               # set by the "settings" message when the check is switched on
+
+
+async def update_checker():
+    global latest_version
+    await asyncio.sleep(20)                      # after the start's own work
+    while True:
+        if settings.get("updateCheck", "on") != "off":
+            try:
+                v = await asyncio.to_thread(_fetch_latest)
+                if v:
+                    latest_version = v
+                    await broadcast({"type": "update", "update": update_state()})
+            except Exception:
+                pass                             # offline, site down: try again tomorrow
+        try:
+            await asyncio.wait_for(update_wake.wait(), UPDATE_EVERY_S)
+        except asyncio.TimeoutError:
+            pass
+        update_wake.clear()
+
+
 def about_info():
     """Settings -> About: what is running, on what, how well. Runs off the event loop."""
     import platform
@@ -163,6 +216,7 @@ def about_info():
     return {
         "type": "about",
         "app": {**APP, "version": _read(ROOT / "VERSION") or "?"},
+        "update": update_state(),
         "project": project_info(),
         "version": {"commit": commit[0] if commit[0] else "?", "date": commit[1] if len(commit) > 1 else "",
                     "subject": commit[2] if len(commit) > 2 else ""},
@@ -632,7 +686,8 @@ def hello():
         "ir_catalog": ir_catalog_list(),
         "presets": presets.listing(), "preset": preset_state(), "settings": settings,
         "devices": link.devices, "dev": device_status(),
-        "library": library_list(), "missing_files": missing_files(),
+        "library": library_list(), "missing_files": missing_files(), "missing_meta": missing_meta(),
+        "update": update_state(),
         "cpu_meter": costs.enabled,            # Raspberry Pi only: the CPU meter and its setting
     }
 
@@ -699,11 +754,18 @@ async def refresh_library():
             await link.send(nam_msg(pid, fx))
     if found:
         await link.send(chain_msg())
-    await broadcast({"type": "library", "library": library_list(), "missing_files": missing_files()})
+    await broadcast({"type": "library", "library": library_list(), "missing_files": missing_files(),
+                     "missing_meta": missing_meta()})
     await broadcast(await board_info())
     save_soon()
     await push_presets()
     asyncio.create_task(remeasure())           # a new USER setting: time its capture
+
+
+def missing_meta():
+    """Name and kind of the built-in captures left out of the Library because
+    their files are missing: the page still names them in preset chains."""
+    return {t: {"name": e["name"], "kind": e["kind"]} for t, e in lib.items() if e.get("missing")}
 
 
 def missing_files():
@@ -1078,7 +1140,11 @@ async def lifespan(app):
     asyncio.create_task(remeasure())      # first start or a new engine: a few seconds
     task = asyncio.create_task(broadcaster())
     task2 = asyncio.create_task(streamer())
+    global update_wake
+    update_wake = asyncio.Event()
+    task3 = asyncio.create_task(update_checker())
     yield
+    task3.cancel()
     task.cancel()
     task2.cancel()
     save_now()
@@ -1551,6 +1617,10 @@ async def handle(msg, ws=None):
                         await c.send_json({"type": "settings", "settings": settings})
                     except Exception:
                         clients.discard(c)
+            if isinstance(vals, dict) and "updateCheck" in vals:   # switched: show or hide the note now
+                if settings.get("updateCheck", "on") != "off" and update_wake is not None:
+                    update_wake.set()                              # check at once
+                await broadcast({"type": "update", "update": update_state()})
         return
     if t == "audio_device":                    # Settings -> Devices: a device and/or the guitar's input
         a = audio_choice()

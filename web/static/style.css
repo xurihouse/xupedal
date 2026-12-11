@@ -44,11 +44,16 @@ button { font-family: inherit; cursor: pointer; }
 button:focus-visible, input:focus-visible { outline: 2px solid var(--chrome); outline-offset: 2px; }
 .mono { font-family: var(--mono); }
 
-.app { min-height: 100vh; padding: 20px 28px 28px; display: flex; flex-direction: column; gap: 18px; }
+.app { min-height: 100vh; padding: 0 28px 28px; display: flex; flex-direction: column; gap: 18px; }
+/* jumps to a row or card stop below the pinned header (--hdr-h: app.js). Only for what
+   is below the header: as html's scroll-padding, focusing a button in the header (the
+   Settings menu) scrolled the page up to "uncover" it */
+.app > :not(header) * { scroll-margin-top: calc(var(--hdr-h, 0px) + 12px); }
 
-/* header */
+/* header: pinned at the top while the page below it scrolls (2026-12-11) */
 header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px;
-  border-bottom: 1px solid var(--border); padding-bottom: 4px; }
+  border-bottom: 1px solid var(--border); padding: 20px 0 4px;
+  position: sticky; top: 0; z-index: 40; background: var(--bg); }
 .brand { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
 .logo { font-size: 26px; font-weight: 600; letter-spacing: 0.18em; color: var(--chrome); }
 .tabs { display: flex; gap: 2px; flex-wrap: wrap; }
@@ -221,9 +226,6 @@ header { display: flex; flex-wrap: wrap; align-items: center; justify-content: s
 .btn-add { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px dashed var(--orange-line);
   border-radius: 8px; color: var(--chrome-light); text-decoration: none; font-size: 13px; }
 .btn-add:hover { border-color: var(--chrome); }
-.btn-tidy { min-height: 44px; padding: 0 16px; border: 1px solid var(--border-2); border-radius: 8px;
-  background: var(--panel); color: var(--text-2); font-size: 13px; }
-.btn-tidy:hover { border-color: var(--chrome); color: var(--chrome-light); }
 .hint { font-size: 12px; color: var(--muted); }
 .board-warn { border: 1px solid var(--warn); color: var(--warn); background: color-mix(in srgb, var(--warn) 8%, var(--bg));
   border-radius: 10px; padding: 12px 16px; font-size: 14px; }
@@ -1249,3 +1251,13 @@ body.board-only .toast { z-index: 50; }
 /* the Lite/Full switch of a capture pedal (nam.js): the only place that shows which network plays */
 .nam-model .cab-title { align-items: center; }
 .nam-model-note { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+/* "A new version is available" (settings.js renderUpdateDot): a dot on the gear, the About row and in About */
+#setbtn { position: relative; }
+#setbtn.has-dot::after { content: ''; position: absolute; top: 1px; right: 1px; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--chrome); box-shadow: 0 0 0 2px var(--bg); }
+.upd-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--chrome); vertical-align: middle; margin: 0 2px 2px 4px; }
+.ab-new { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 13px; color: var(--text); }
+.ab-new .upd-dot { margin: 0; }
+.ab-new a { color: var(--chrome-light); text-decoration: none; font-weight: 600; }
+.ab-new a:hover { text-decoration: underline; }

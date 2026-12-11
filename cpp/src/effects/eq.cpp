@@ -13,7 +13,7 @@ constexpr double Q = 1.41;
 
 const EffectInfo INFO = [] {
     EffectInfo i{"EQ", "EQ", "filter", "theory", "",
-                 "Seven-band graphic EQ, like a Boss GE-7: boost or cut 100 Hz to 6.4 kHz in "
+                 "Seven-band graphic EQ: boost or cut 100 Hz to 6.4 kHz in "
                  "octave steps, plus a level control.",
                  "biquads, peaking bands, how filters in series add up in dB", {}};
     for (int f : FREQS) {

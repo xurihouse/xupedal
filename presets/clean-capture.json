@@ -1,0 +1,76 @@
+{
+ "version": 1,
+ "name": "Clean (capture)",
+ "notes": "Plays God's Cab or capture pedals: their files aren't included; the README's \"Add the sounds\" says where to get them.",
+ "created": 1796402333.3049824,
+ "updated": 1796403292.5346649,
+ "board": {
+  "version": 1,
+  "nodes": {
+   "in": [
+    40.0,
+    108.0
+   ],
+   "out": [
+    704.0,
+    108.0
+   ]
+  },
+  "pedals": [
+   {
+    "id": "p1",
+    "type": "IRCab",
+    "xy": [
+     484.0,
+     48.0
+    ],
+    "bypass": false,
+    "values": {
+     "trim_db": -7.5
+    },
+    "ir": {
+     "mic": "SM57",
+     "ts": false,
+     "dist": "1_inch",
+     "pos": "cone_near",
+     "pres": 3
+    }
+   },
+   {
+    "id": "p2",
+    "type": "EQ",
+    "xy": [
+     196.0,
+     40.0
+    ],
+    "bypass": false,
+    "values": {
+     "b100_db": -2.2569458007812457,
+     "b200_db": -1.4444458007812475,
+     "b400_db": 0.0,
+     "b800_db": 0.0,
+     "b1600_db": 1.9149414062500085,
+     "b3200_db": 3.281256103515638,
+     "b6400_db": 0.0,
+     "level_db": 0.0
+    }
+   }
+  ],
+  "cables": [
+   [
+    "in",
+    "p2"
+   ],
+   [
+    "p2",
+    "p1"
+   ],
+   [
+    "p1",
+    "out"
+   ]
+  ]
+ },
+ "icon": "heart",
+ "icon_color": "#FF5C5C"
+}

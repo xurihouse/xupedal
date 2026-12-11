@@ -2,5 +2,12 @@ clean
 dreamy-fuzz
 glass-cathedral
 sunburn-highway
+broken-radio-from-mars
 british-crunch
 rodent-stack
+clean-capture
+dreamy-fuzz-capture
+glass-cathedral-capture
+sunburn-highway-capture
+british-crunch-capture
+rodent-stack-capture

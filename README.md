@@ -90,7 +90,8 @@ folders there.
 ### Update and uninstall
 
 To update, download the new `Xupedal-Setup.exe` and run it; your presets and
-settings stay. To remove Xupedal: Windows Settings → Apps → Xupedal →
+settings stay. Xupedal tells you when there is one: an orange dot on the
+Settings gear, and a link in Settings > About. To remove Xupedal: Windows Settings → Apps → Xupedal →
 Uninstall. Your files in `%APPDATA%\Xupedal` stay; delete that folder too to
 remove everything.
 
@@ -129,9 +130,12 @@ On the Pi, in a terminal (over SSH or on its desktop):
 ## Add the sounds that aren't in this repository
 
 Some pedals use files that can't be shared, so they are not in the repository.
-Each person downloads them for themselves. Xupedal runs without them: a
-preset that uses a pedal whose files are missing still loads and plays, and
-that pedal shows a red "IR files missing" or "Capture file missing" in place
+Each person downloads them for themselves. Xupedal runs without them: the
+main presets that come with it (the ones on Stage) use only pedals built into
+Xupedal, so they play fully on a fresh install. Six more, marked "(capture)"
+at the end of the list, are the same presets with God's Cab or the capture
+pedals: they play fully once you add the files below. A preset of your own that uses a pedal whose files
+are missing still loads and plays, and that pedal shows a red "IR files missing" or "Capture file missing" in place
 of its On button; the sound passes through it unchanged. Its pedal view says
 what to download and where to put it. A capture pedal without its files is
 also left out of the Library. Once the files are in place, press **Look for new
@@ -183,34 +187,36 @@ Every pedal carries a tag that says where its sound comes from:
 ### The theory pedals
 
 They were first written in Python while learning each idea, then ported to
-the C++ engine and checked sample by sample against the Python versions. The
-real pedals named below are the ones whose sound or circuit each design
-follows; Xupedal has no connection to their makers.
+the C++ engine and checked sample by sample against the Python versions.
 
-| Pedal | Type | How it works | Modelled on | Source |
-|---|---|---|---|---|
-| Boost | Boost | Clean gain: every sample × 10^(dB/20) | any clean boost | textbook |
-| Overdrive | Overdrive | High-pass, lots of gain into a `tanh` soft clipper, low-pass tone | a generic warm overdrive | textbook soft clipping |
-| Japanese Drive | Overdrive | The clean signal plus a diode-clipped copy of its mids and highs (only above ~720 Hz gets the gain): keeps the dynamics and the mid hump | the Ibanez TS808/TS9 clipping stage | our analysis of the published circuit (component values from its schematic) |
-| Distortion | Distortion | Filters before and after a hard clipper that chops the wave flat | ProCo RAT, Boss DS-1 | textbook hard clipping |
-| Fuzz | Fuzz | Huge gain into a lopsided, biased clipper (even harmonics, sputter), then a mid-scooped tone | Fuzz Face, EHX Big Muff tone | textbook |
-| Chorus | Modulation | The guitar plus a copy delayed ~12 ms, the delay swept by a slow LFO | classic analog chorus | textbook delay modulation |
-| Vibrato | Modulation | The chorus delay line with no dry signal: only the pitch wobble | classic vibrato | textbook |
-| Flanger | Modulation | A 0.2–15 ms delay swept by an LFO with feedback: a moving comb filter | classic flanger | textbook comb filters |
-| Phaser | Modulation | Four first-order all-pass filters swept by an LFO, mixed with the dry signal: two moving notches | MXR Phase 90 | textbook all-pass filters |
-| Tremolo | Modulation | Volume follows an LFO, sine bent towards square by Shape | classic tremolo | textbook |
-| Delay | Delay | A circular buffer with a darkening feedback loop | analog-style delay | textbook |
-| Reverb | Reverb | Eight feedback comb filters in parallel, four all-passes in series | Freeverb | [Freeverb](https://ccrma.stanford.edu/~jos/pasp/Freeverb.html), public-domain C++ by Jezar at Dreampoint |
-| Compressor | Dynamics | Envelope follower, gain computer (threshold and ratio), make-up gain, Blend for the pick attack | MXR Dyna Comp, Keeley compressor | textbook dynamics |
-| EQ | Filter | Seven peaking biquads one octave apart (100 Hz–6.4 kHz), ±15 dB | Boss GE-7 layout | [Audio EQ Cookbook](https://www.w3.org/TR/audio-eq-cookbook/) by Robert Bristow-Johnson |
-| Cab sim v1.5 | Amp and cab | A speaker cabinet faked with fixed filters: high-pass 80 Hz, low-pass 5 kHz, three peaking bands | a guitar speaker cabinet | Audio EQ Cookbook (as above) |
+| Pedal | Type | How it works | Source |
+|---|---|---|---|
+| Boost | Boost | Clean gain: every sample × 10^(dB/20) | textbook |
+| Overdrive | Overdrive | High-pass, lots of gain into a `tanh` soft clipper, low-pass tone | textbook soft clipping |
+| Japanese Drive | Overdrive | The clean signal plus a diode-clipped copy of its mids and highs (only above ~720 Hz gets the gain): keeps the dynamics and the mid hump | our analysis of the published circuit (component values from its schematic) |
+| Distortion | Distortion | Filters before and after a hard clipper that chops the wave flat | textbook hard clipping |
+| Fuzz | Fuzz | Huge gain into a lopsided, biased clipper (even harmonics, sputter), then a mid-scooped tone | textbook |
+| Chorus | Modulation | The guitar plus a copy delayed ~12 ms, the delay swept by a slow LFO | textbook delay modulation |
+| Vibrato | Modulation | The chorus delay line with no dry signal: only the pitch wobble | textbook |
+| Flanger | Modulation | A 0.2–15 ms delay swept by an LFO with feedback: a moving comb filter | textbook comb filters |
+| Phaser | Modulation | Four first-order all-pass filters swept by an LFO, mixed with the dry signal: two moving notches | textbook all-pass filters |
+| Tremolo | Modulation | Volume follows an LFO, sine bent towards square by Shape | textbook |
+| Delay | Delay | A circular buffer with a darkening feedback loop | textbook |
+| Reverb | Reverb | Eight feedback comb filters in parallel, four all-passes in series | [Freeverb](https://ccrma.stanford.edu/~jos/pasp/Freeverb.html), public-domain C++ by Jezar at Dreampoint |
+| Compressor | Dynamics | Envelope follower, gain computer (threshold and ratio), make-up gain, Blend for the pick attack | textbook dynamics |
+| EQ | Filter | Seven peaking biquads one octave apart (100 Hz–6.4 kHz), ±15 dB | [Audio EQ Cookbook](https://www.w3.org/TR/audio-eq-cookbook/) by Robert Bristow-Johnson |
+| Cab sim v1.5 | Amp and cab | A speaker cabinet faked with fixed filters: high-pass 80 Hz, low-pass 5 kHz, three peaking bands | Audio EQ Cookbook (as above) |
 
 God's Cab (CAPTURE) applies a real cabinet's impulse response by FFT
 convolution (uniformly partitioned, with [FFTW](https://www.fftw.org)).
 
 ## Update (Raspberry Pi)
 
-What changed in each version: [CHANGELOG.md](CHANGELOG.md).
+What changed in each version: [CHANGELOG.md](CHANGELOG.md). Xupedal tells you
+when there is a new one: an orange dot on the Settings gear (on a phone: on
+More), and a link in Settings > About. To check, it asks xupedal.com for the
+newest version number once a day (nothing else is sent; without internet it
+just waits); switch it off in Settings > About.
 
 ```sh
 cd ~/xupedal
@@ -257,3 +263,7 @@ it and change it under the terms of the GNU General Public License, version 3
 or (at your option) any later version; see [LICENSE](LICENSE). It comes with
 no warranty. The libraries, fonts and sounds it uses are listed with their
 licences in [THIRD_PARTY.md](THIRD_PARTY.md).
+
+The pedals and presets have names of our own. Product names in their
+descriptions are trademarks of their owners, who are not associated with
+Xupedal; they only say which gear was studied or captured.

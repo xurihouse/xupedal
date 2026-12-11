@@ -28,7 +28,7 @@
     "values": {
      "sustain": 80.0,
      "attack_ms": 3.0,
-     "level_db": 11.0,
+     "level_db": 16.06,
      "blend": 100.0
     }
    },
@@ -77,22 +77,13 @@
    },
    {
     "id": "p5",
-    "type": "IRCab",
+    "type": "CabSim",
     "xy": [
      260.0,
      342.0
     ],
     "bypass": false,
-    "values": {
-     "trim_db": 1.0599999999999916
-    },
-    "ir": {
-     "mic": "C414",
-     "ts": false,
-     "dist": "2_inch",
-     "pos": "edge",
-     "pres": 4
-    }
+    "values": {}
    }
   ],
   "cables": [

@@ -716,3 +716,8 @@ html.phone .ph-hcpu[data-zone=red], html.phone .ph-hcpu[data-zone=over] { color:
 html.phone .ph-hcpu[data-zone=""] { color: var(--muted); }
 html.phone .ph-st-cpu { color: var(--cpu-red); }
 html.phone .ph-cpu-refused { margin: 0 4px 10px; }
+
+/* a new version is available: a dot on More and on the About row (settings.js renderUpdateDot) */
+html.phone #ph-tabs a.has-dot { position: relative; }
+html.phone #ph-tabs a.has-dot::after { content: ''; position: absolute; top: 6px; left: calc(50% + 8px); width: 8px; height: 8px;
+  border-radius: 50%; background: var(--chrome); box-shadow: 0 0 0 2px var(--bg); }

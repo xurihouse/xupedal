@@ -298,9 +298,15 @@ function stepPreset(d) {
 }
 
 // ------------------------------------------------------------- presets tab
+// a pedal type's Library entry; a capture whose files are missing isn't in the
+// Library, so its name and kind come from missing_meta (else "NamRAT" would show)
+function fxMeta(t) {
+  const h = S.hello || {};
+  return (h.library || []).find(e => e.type === t) || (h.missing_meta || {})[t] || {};
+}
 function chainChips(p) {
-  const kindOf = t => ((S.hello && S.hello.library.find(e => e.type === t)) || {}).kind;
-  const nameOf = t => ((S.hello && S.hello.library.find(e => e.type === t)) || {}).name
+  const kindOf = t => fxMeta(t).kind;
+  const nameOf = t => fxMeta(t).name
     || (String(t).startsWith('User:') ? 'Deleted USER pedal' : t);
   if (!p.chain.length) return '<span class="muted">no pedals on the cable path</span>';
   return p.chain.map(([t, byp]) => {

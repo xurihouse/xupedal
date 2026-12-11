@@ -16,7 +16,7 @@ constexpr double NEG = 0.45, BIAS = 0.004;
 const EffectInfo INFO = [] {
     EffectInfo i{"Fuzz", "Fuzz", "fuzz", "theory", "",
                  "Huge gain into a lopsided clipper: an almost square, sustaining wave with "
-                 "even harmonics, and a Big Muff style tone that scoops the mids.",
+                 "even harmonics, and a tone control that scoops the mids.",
                  "extreme clipping, asymmetry and even harmonics, DC blocking, tone blends",
                  {{"fuzz_db", "dB", "Fuzz", 50.0, 20.0, 70.0},
                   {"tone", "%", "Tone", 50.0, 0.0, 100.0},

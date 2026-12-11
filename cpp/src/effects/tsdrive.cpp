@@ -42,7 +42,7 @@ constexpr double BASS_HZ = 60.0;          // coupling capacitors
 
 const EffectInfo INFO = [] {
     EffectInfo i{"TSDrive", "Japanese Drive", "overdrive", "theory", "",
-                 "A Tube Screamer-style overdrive from the circuit: the clean signal plus a "
+                 "A classic mid-boost overdrive built from its circuit: the clean signal plus a "
                  "diode-clipped copy of its mids and highs. Keeps the dynamics and the mid hump.",
                  "clean + clipped (op-amp feedback clipping), diode equation solved by Newton, op-amp rails",
                  {{"drive_db", "dB", "Drive", 24.0, 10.0, 44.0},

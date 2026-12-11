@@ -106,7 +106,6 @@
       <span class="pb-edited" id="pb-edited" hidden title="The board differs from the saved preset">edited</span>
       <div class="pb-tools">
         <a class="btn-add" href="#library">+ Add effect from library</a>
-        <button class="btn-tidy" id="tidy" title="Line the pedals up in signal order (only moves them, never changes cables or sound)">Tidy up</button>
       </div>
       <span class="pb-warn" id="board-warn" hidden role="status">No complete cable path from Guitar to Output: the output is silent.</span>
     </div>
@@ -121,6 +120,7 @@
   <div class="board-main">
     <div class="board-frame" id="board-frame">
     <div class="board-tools" role="toolbar" aria-label="Board view">
+      <button class="board-tool" id="tidy" aria-label="Tidy up" title="Tidy up: line the pedals up in signal order (only moves them, never changes cables or sound)"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><g fill="currentColor"><rect x="1" y="1" width="7" height="7" rx="1.5"/><rect x="16" y="1" width="7" height="7" rx="1.5"/><rect x="1" y="16" width="7" height="7" rx="1.5"/><rect x="16" y="16" width="7" height="7" rx="1.5"/></g><path d="M8 4.5h8M19.5 8v4H4.5v4M8 19.5h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <div class="board-modes" role="group" aria-label="Mouse on empty board">
         <button class="board-tool" id="mode-select" aria-pressed="false" aria-label="Select tool" title="Select: drag on empty board draws a selection box (V)"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 3l14 7-6 2-2 6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
         <button class="board-tool" id="mode-hand" aria-pressed="true" aria-label="Hand tool" title="Hand: drag on empty board moves it; Shift-drag selects (H)"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.4l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -149,7 +149,7 @@
           <dt>Board</dt>
           <dd><b>Move around</b> drag empty board (Hand tool, H) · middle button anywhere</dd>
           <dd><b>Zoom</b> mouse wheel or pinch the trackpad, 50–200 % · click the % to go back to 100 %</dd>
-          <dd><b>Tidy up</b> lines the pedals up in signal order (only moves them)</dd>
+          <dd><b>Tidy up</b> (the four-pedal button, top right) lines the pedals up in signal order (only moves them)</dd>
           <dd><b>Guitar</b> click it to choose the source (guitar or a riff)</dd>
           <dd><b>Presets</b> ← → with no pedal selected: previous or next preset</dd>
         </dl>

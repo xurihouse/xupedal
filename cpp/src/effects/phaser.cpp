@@ -24,7 +24,7 @@ namespace {
 const EffectInfo INFO{
     "Phaser", "Phaser", "modulation", "theory", "",
     "Four all-pass filters swept by an LFO, mixed with your guitar: two moving notches, "
-    "the classic swoosh of a Phase 90.",
+    "the classic swoosh of a 70s phaser.",
     "all-pass filters and phase, notches from phase cancellation, feedback",
     {{"rate_hz", "Hz", "Rate", 0.5, 0.05, 5.0}, {"depth", "%", "Depth", 70.0, 0.0, 100.0},
      {"feedback", "%", "Feedback", 20.0, 0.0, 80.0}}};

@@ -1,0 +1,108 @@
+{
+ "version": 1,
+ "name": "Dreamy Fuzz (capture)",
+ "notes": "Sounds like time solo Plays God's Cab or capture pedals: their files aren't included; the README's \"Add the sounds\" says where to get them.",
+ "created": 1796049109.7596467,
+ "updated": 1796069708.7564409,
+ "board": {
+  "version": 1,
+  "nodes": {
+   "in": [
+    40.0,
+    122.0
+   ],
+   "out": [
+    1076.0,
+    122.0
+   ]
+  },
+  "pedals": [
+   {
+    "id": "p3",
+    "type": "IRCab",
+    "xy": [
+     856.0,
+     62.0
+    ],
+    "bypass": false,
+    "values": {
+     "trim_db": -6.675937499999929
+    },
+    "ir": {
+     "mic": "SM57",
+     "ts": true,
+     "dist": "grill",
+     "pos": "cap",
+     "pres": 5
+    }
+   },
+   {
+    "id": "p7",
+    "type": "Fuzz",
+    "xy": [
+     196.0,
+     72.0
+    ],
+    "bypass": false,
+    "values": {
+     "fuzz_db": 50.0,
+     "tone": 50.0,
+     "level_db": -11.671875000000028
+    }
+   },
+   {
+    "id": "p10",
+    "type": "Delay",
+    "xy": [
+     416.0,
+     40.0
+    ],
+    "bypass": false,
+    "values": {
+     "time_ms": 380.0,
+     "repeats": 35.0,
+     "mix": 35.0,
+     "tone_hz": 3000.0
+    }
+   },
+   {
+    "id": "p11",
+    "type": "Reverb",
+    "xy": [
+     636.0,
+     72.0
+    ],
+    "bypass": false,
+    "values": {
+     "decay": 60.0,
+     "tone": 50.0,
+     "mix": 25.0
+    }
+   }
+  ],
+  "cables": [
+   [
+    "in",
+    "p7"
+   ],
+   [
+    "p3",
+    "out"
+   ],
+   [
+    "p10",
+    "p11"
+   ],
+   [
+    "p11",
+    "p3"
+   ],
+   [
+    "p7",
+    "p10"
+   ]
+  ]
+ },
+ "icon": "bolt",
+ "icon_color": "#67E8F9"
+}

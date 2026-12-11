@@ -135,6 +135,7 @@ function connect() {
     } else if (m.type === 'library') {         // a USER pedal was added, changed or deleted
       S.hello.library = m.library;
       S.hello.missing_files = m.missing_files || [];
+      S.hello.missing_meta = m.missing_meta || {};
       renderAll();
     } else if (m.type === 'upedal_done' || m.type === 'upedal_error' || m.type === 'upedal_usage') {
       gotUserPedalReply(m);                      // userpedals.js
@@ -143,6 +144,9 @@ function connect() {
     } else if (m.type === 'devices') {           // a sound card came or went
       S.devices = m.devices;
       if (window.devicesChanged) devicesChanged();
+      renderUpdateDot();
+    } else if (m.type === 'update') {          // the daily version check (settings.js)
+      gotUpdate(m.update);
     } else if (m.type === 'settings') {
       gotSettings(m.settings);
     } else if (m.type === 'presets') {
@@ -325,3 +329,10 @@ function loop() {
   if (view === 'pedal') drawPedal();
   requestAnimationFrame(loop);
 }
+
+// the pinned header's height, for scroll-margin-top (style.css): jumps stop below it
+(() => {
+  const hd = document.querySelector('.app > header');
+  if (!hd || !window.ResizeObserver) return;
+  new ResizeObserver(() => document.documentElement.style.setProperty('--hdr-h', hd.offsetHeight + 'px')).observe(hd);
+})();

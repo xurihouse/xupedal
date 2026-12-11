@@ -1,0 +1,128 @@
+{
+ "version": 1,
+ "name": "Sunburn Highway (capture)",
+ "notes": "Warm, honky crunch for open roads: a small push into a medium overdrive, a mid bump on the EQ and a quick slapback echo. Dig in for more bite, back off the volume knob for a cleaner twang. Plays God's Cab or capture pedals: their files aren't included; the README's \"Add the sounds\" says where to get them.",
+ "created": 1796086069.9945521,
+ "updated": 1796402050.271251,
+ "board": {
+  "version": 1,
+  "nodes": {
+   "in": [
+    40.0,
+    108.0
+   ],
+   "out": [
+    480.0,
+    395.0
+   ]
+  },
+  "pedals": [
+   {
+    "id": "p1",
+    "type": "Boost",
+    "xy": [
+     196.0,
+     58.0
+    ],
+    "bypass": false,
+    "values": {
+     "gain_db": 6.0
+    }
+   },
+   {
+    "id": "p2",
+    "type": "Overdrive",
+    "xy": [
+     416.0,
+     58.0
+    ],
+    "bypass": false,
+    "values": {
+     "drive_db": 30.0,
+     "tone_hz": 3500.0,
+     "level_db": -22.5
+    }
+   },
+   {
+    "id": "p3",
+    "type": "EQ",
+    "xy": [
+     636.0,
+     40.0
+    ],
+    "bypass": false,
+    "values": {
+     "b100_db": -3.0,
+     "b200_db": 0.0,
+     "b400_db": 2.0,
+     "b800_db": 4.0,
+     "b1600_db": 3.800000000000008,
+     "b3200_db": 3.2000000000000135,
+     "b6400_db": 2.4000000000000057,
+     "level_db": -2.0
+    }
+   },
+   {
+    "id": "p4",
+    "type": "Delay",
+    "xy": [
+     40.0,
+     313.0
+    ],
+    "bypass": false,
+    "values": {
+     "time_ms": 110.0,
+     "repeats": 10.0,
+     "mix": 22.0,
+     "tone_hz": 3000.0
+    }
+   },
+   {
+    "id": "p5",
+    "type": "IRCab",
+    "xy": [
+     260.0,
+     335.0
+    ],
+    "bypass": false,
+    "values": {
+     "trim_db": -7.5
+    },
+    "ir": {
+     "mic": "SM57",
+     "ts": false,
+     "dist": "1_inch",
+     "pos": "cone_near",
+     "pres": 3
+    }
+   }
+  ],
+  "cables": [
+   [
+    "in",
+    "p1"
+   ],
+   [
+    "p1",
+    "p2"
+   ],
+   [
+    "p2",
+    "p3"
+   ],
+   [
+    "p3",
+    "p4"
+   ],
+   [
+    "p4",
+    "p5"
+   ],
+   [
+    "p5",
+    "out"
+   ]
+  ]
+ },
+ "icon": "sun"
+}

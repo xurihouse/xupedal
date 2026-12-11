@@ -19,22 +19,13 @@
   "pedals": [
    {
     "id": "p1",
-    "type": "IRCab",
+    "type": "CabSim",
     "xy": [
      484.0,
      48.0
     ],
     "bypass": false,
-    "values": {
-     "trim_db": -7.5
-    },
-    "ir": {
-     "mic": "SM57",
-     "ts": false,
-     "dist": "1_inch",
-     "pos": "cone_near",
-     "pres": 3
-    }
+    "values": {}
    },
    {
     "id": "p2",
@@ -52,7 +43,7 @@
      "b1600_db": 1.9149414062500085,
      "b3200_db": 3.281256103515638,
      "b6400_db": 0.0,
-     "level_db": 0.0
+     "level_db": 2.69
     }
    }
   ],

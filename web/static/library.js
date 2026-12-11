@@ -3,7 +3,7 @@
 // Library: one card per effect in the engine's library (cpp/src/effects/registry.cpp) (built, can be added to the
 // board), plus greyed cards for effects still in the plan (design/Library.dc.html).
 
-// [name, kind, status, you'll learn, origin, real pedal for Xu-models, note]
+// [name, kind, status, you'll learn, origin, (unused), note]
 const C_ENGINE = 'Waits for the C engine: it needs per-sample processing.';
 const PLANNED = [
   ['Distortion', 'distortion', 'planned', 'hard clipping, tone filters before and after', 'theory'],
@@ -24,13 +24,15 @@ const PLANNED = [
   ['Compressor', 'dynamics', 'planned', 'envelope detection, gain computer', 'theory', '', C_ENGINE],
   ['Noise gate', 'dynamics', 'planned', 'threshold, hysteresis, hold time', 'theory'],
   ['Amp sim', 'amp', 'planned', 'preamp stages, tone stack, power amp sag', 'theory'],
-  ['Xu-TS9', 'overdrive', 'capture', 'modelling a real pedal from bench captures', 'xubench', 'Ibanez TS9'],
-  ['Xu-Tumnus', 'overdrive', 'capture', 'clean blend plus clipping', 'xubench', 'Wampler Tumnus'],
-  ['Xu-RAT', 'distortion', 'capture', 'hard-clipping op-amp circuits', 'xubench', 'ProCo RAT'],
-  ['Xu-DS-1X', 'distortion', 'capture', 'black-box neural modelling', 'xubench', 'Boss DS-1X'],
-  ['Xu-EtherFuzz', 'fuzz', 'capture', 'modelling extreme clipping and how it gates', 'xubench', 'Squarewave EtherFuzz'],
-  ['Xu-Phase 95', 'modulation', 'capture', 'modelling a time-varying effect', 'xubench', 'MXR Phase 95'],
-  ['Xu-Anadime Chorus', 'modulation', 'capture', 'comparing your chorus to the real one', 'xubench', 'Anadime Chorus'],
+  // names of our own, and no real pedal shown on the card (2026-12-11): the app names no
+  // brand except in the capture pedals' credits
+  ['Xu-JP9', 'overdrive', 'capture', 'modelling a real pedal from bench captures', 'xubench'],
+  ['Xu-Horse', 'overdrive', 'capture', 'clean blend plus clipping', 'xubench'],
+  ['Xu-Rodent', 'distortion', 'capture', 'hard-clipping op-amp circuits', 'xubench'],
+  ['Xu-Tangerine Distortion', 'distortion', 'capture', 'black-box neural modelling', 'xubench'],
+  ['Xu-Storm Fuzz', 'fuzz', 'capture', 'modelling extreme clipping and how it gates', 'xubench'],
+  ['Xu-95', 'modulation', 'capture', 'modelling a time-varying effect', 'xubench'],
+  ['Xu-Lagoon Chorus', 'modulation', 'capture', 'comparing your chorus to the real one', 'xubench'],
 ];
 // Origin: where a model comes from, a separate idea from its type. Its tag
 // has its own colour (2026-12-04): XuBench orange, Capture beige, Theory white.
@@ -50,7 +52,7 @@ function libCards() {
                                              type: e.type, origin: e.origin || 'theory', source: e.source || '', user: e.user }));
   const names = new Set(built.map(b => b.name.toLowerCase()));
   const planned = PLANNED.filter(d => !names.has(d[0].toLowerCase()))
-    .map(d => ({ name: d[0], kind: d[1], status: d[2], learn: d[3], origin: d[4], real: d[5] || '', note: d[6] || '' }));
+    .map(d => ({ name: d[0], kind: d[1], status: d[2], learn: d[3], origin: d[4], note: d[6] || '' }));
   return built.concat(planned);
 }
 // the two filters combine: a card shows when it matches the type AND the origin
@@ -92,7 +94,7 @@ function renderLibrary() {
 
   const q = libQuery.trim().toLowerCase();
   const cards = all.filter(c => typeMatch(c, libFilter) && originMatch(c, libOrigin)).filter(c => !q ||
-    [c.name, c.learn, c.desc || '', c.real || '', typeOf(c.kind)[4], (ORIGINS[c.origin] || [''])[0], c.source || ''].join(' ').toLowerCase().includes(q));
+    [c.name, c.learn, c.desc || '', typeOf(c.kind)[4], (ORIGINS[c.origin] || [''])[0], c.source || ''].join(' ').toLowerCase().includes(q));
   const grid = $('lib-grid');
   grid.innerHTML = '';
   if (!cards.length) grid.innerHTML = '<div class="empty">No effect matches.</div>';
@@ -106,7 +108,6 @@ function renderLibrary() {
     a.innerHTML = `<span class="strip" aria-hidden="true"></span>
       <div class="lc-top"><span class="fam"><i></i>${esc(fam.toUpperCase())}</span>${originTag(c.origin)}</div>
       <h2>${esc(c.name)}</h2>
-      ${c.real ? `<span class="model">XU-MODEL · ${esc(c.real)}</span>` : ''}
       ${c.desc ? `<p class="desc">${esc(c.desc)}</p>` : ''}
       <p class="learn"><span>You'll learn:</span> ${esc(c.learn)}</p>
       ${c.note ? `<p class="note-c">${esc(c.note)}</p>` : ''}
