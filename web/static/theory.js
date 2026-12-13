@@ -119,6 +119,8 @@ function drawTransfer(cv, tr, colour) {
 }
 
 // the small theory plots in the pedal view's left panel
+const RESP_LABEL = 'small-signal, before clipping';
+const RESP_NOTE = 'Filters, with the gain knobs as plain gains: what a very quiet note gets. The clipper is not an EQ.';
 let theoryNote = '';
 function drawTheory(fx) {
   const th = fx.theory || {};
@@ -126,10 +128,17 @@ function drawTheory(fx) {
   $('theory').hidden = !(showResp || showTr);
   $('th-resp-box').hidden = !showResp;
   $('th-tr-box').hidden = !showTr;
-  if (showResp) drawResp($('th-resp'), S.hello.resp_freqs, th.resp, { small: true, span: 36, step: 6, label: 2, fill: 'bottom' });
+  if (showResp) {
+    drawResp($('th-resp'), S.hello.resp_freqs, th.resp, { small: true, span: 36, step: 6, label: 2, fill: 'bottom' });
+    // its caption: the effect's own (resp_label / resp_note in the library), else the drive pedals' one
+    const lib = (S.hello.library || []).find(e => e.type === fx.type) || {};
+    const label = lib.resp_label || RESP_LABEL, note = lib.resp_note || RESP_NOTE;
+    if ($('th-resp-label').textContent !== label) $('th-resp-label').textContent = label;
+    if ($('th-resp-note').textContent !== note) $('th-resp-note').textContent = note;
+  }
   if (showTr) {
     const yr = drawTransfer($('th-tr'), th.transfer);
-    const without = fx.kind === 'dynamics' ? 'compression' : 'clipping';   // a compressor doesn't clip
+    const without = fx.type === 'NoiseGate' ? 'the gate' : fx.kind === 'dynamics' ? 'compression' : 'clipping';   // a compressor doesn't clip
     const note = `dashed grey = same gain without ${without} · ` +
       (yr >= 1 ? 'dashed amber = full scale ±1' : 'output zoomed in: full scale ±1 is off the view');
     if (note !== theoryNote) $('th-tr-note').textContent = theoryNote = note;

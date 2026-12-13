@@ -503,6 +503,8 @@ json Core::library_reply() {
                                {"curves", {{"resp", resp}, {"transfer", tr}}}});
         if (missing) effects.back()["missing"] = true;
         if (!e->short_name.empty()) effects.back()["short_name"] = e->short_name;
+        if (!e->resp_label.empty()) effects.back()["resp_label"] = e->resp_label;
+        if (!e->resp_note.empty()) effects.back()["resp_note"] = e->resp_note;
     }
     return json{{"effects", effects}};
 }

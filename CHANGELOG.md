@@ -3,6 +3,13 @@
 What changed in each release of Xupedal, newest first. Versions follow the
 `VERSION` file; the app shows it in Settings → About.
 
+## 0.2.2 – 2026-12-13
+
+- New pedals: Rotary, Envelope filter, Noise gate, Amp sim.
+- The Windows installer's file name shows its version.
+- The planned phaser capture pedal is now called Xu-96 Phaser.
+- Settings → About on Windows no longer shows "build ?".
+
 ## 0.2.1 – 2026-12-11
 
 - The header stays at the top while the page scrolls.

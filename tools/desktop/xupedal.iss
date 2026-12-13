@@ -1,7 +1,7 @@
 ; SPDX-FileCopyrightText: 2026 Ramon Rocha Moreira
 ; SPDX-License-Identifier: GPL-3.0-or-later
 ;
-; The Windows installer, Xupedal-Setup.exe (Inno Setup 6, https://jrsoftware.org/isinfo.php).
+; The Windows installer, Xupedal-Setup-<VERSION>.exe (Inno Setup 6, https://jrsoftware.org/isinfo.php).
 ; It installs the folder tools/desktop/package.py makes (dist\Xupedal); package.py runs it:
 ;   ISCC /DAppVersion=<VERSION> tools\desktop\xupedal.iss
 ; For the current user only (no administrator prompt): %LOCALAPPDATA%\Programs\Xupedal.
@@ -28,7 +28,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
 OutputDir=..\..\dist
-OutputBaseFilename=Xupedal-Setup
+OutputBaseFilename=Xupedal-Setup-{#AppVersion}
 SetupIconFile=..\..\cpp\src\platform\desktop\xupedal.ico
 UninstallDisplayIcon={app}\Xupedal.exe
 UninstallDisplayName=Xupedal

@@ -58,7 +58,7 @@ files and cleaned presets as tools/release.py, with its checks), the built progr
 C++ runtime and Python's embeddable package with the pinned packages. Nothing else needs to be
 installed. Xupedal.exe sees webapp.py next to it and uses python/ there; the user's data goes to
 %APPDATA%\Xupedal (paths.py). With Inno Setup installed (winget install JRSoftware.InnoSetup),
-it also makes dist/Xupedal-Setup.exe from that folder (tools/desktop/xupedal.iss): for the current
+it also makes dist/Xupedal-Setup-<VERSION>.exe from that folder (tools/desktop/xupedal.iss): for the current
 user, no administrator prompt, into %LOCALAPPDATA%\Programs\Xupedal; Start menu entry, optional
 desktop shortcut, an uninstall entry; the uninstaller leaves %APPDATA%\Xupedal alone.
 

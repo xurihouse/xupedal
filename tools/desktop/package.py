@@ -16,7 +16,7 @@ The folder:
     msvcp140.dll, vcruntime140*.dll      Microsoft's C++ runtime (redistributable),
                                          also copied next to the engine
 The user's data goes to %APPDATA%\\Xupedal (paths.py: no .git here).
-Then the installer, dist/Xupedal-Setup.exe (Inno Setup, tools/desktop/xupedal.iss)."""
+Then the installer, dist/Xupedal-Setup-<VERSION>.exe (Inno Setup, tools/desktop/xupedal.iss)."""
 
 import hashlib
 import io
@@ -117,7 +117,7 @@ def main():
 
 
 def installer(version):
-    """Xupedal-Setup.exe from the same folder (tools/desktop/xupedal.iss), when
+    """Xupedal-Setup-<version>.exe from the same folder (tools/desktop/xupedal.iss), when
     Inno Setup is installed."""
     iscc = next((p for p in (Path(os.environ.get("LOCALAPPDATA", "")) / "Programs/Inno Setup 6/ISCC.exe",
                              Path(r"C:\Program Files (x86)\Inno Setup 6\ISCC.exe")) if p.exists()), None)
@@ -125,7 +125,7 @@ def installer(version):
         print("Inno Setup not found: no installer made")
         return
     subprocess.run([str(iscc), "/Q", f"/DAppVersion={version}", str(LAB / "tools" / "desktop" / "xupedal.iss")], check=True)
-    exe = DIST / "Xupedal-Setup.exe"
+    exe = DIST / f"Xupedal-Setup-{version}.exe"
     print(f"{exe.name}: {exe.stat().st_size / 1e6:.0f} MB")
 
 

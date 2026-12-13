@@ -220,7 +220,9 @@ engine only reads it). In `board` they are capture pedals like the others
 `label` only if it has a pedal-style name. `short_name` (only if the name is
 too long for a Board card, e.g. `"Centaur"`): the name on the card. `eq_bands` (the EQ only):
 `[["b100_db",100], ...]`. `curves`: which theory curves the effect has, so the
-web server only asks `theory` for those.
+web server only asks `theory` for those. `resp_label` / `resp_note` (only if set; 2026-12-12): the
+frequency response's caption and note in the pedal view, when the drive pedals'
+default ("small-signal, before clipping") would be wrong.
 
 ### board
 

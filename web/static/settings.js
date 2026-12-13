@@ -306,9 +306,8 @@ function renderDevices(box) {
 
 // ------------------------------------------------------------------ About
 // The software (version, copyright, licence, links), what runs right now
-// (engine) and on what (this Pi, the network), the sounds' sources. The lab also
-// shows its study log (docs/project.json: vision, phases, concepts; absent in
-// the public release). Asked from the Pi when opened, then every 2 s.
+// (engine) and on what (this Pi, the network), the sounds' sources. The same in the
+// lab and the public release. Asked from the Pi when opened, then every 2 s.
 const SOUNDS = [    // not included: each user downloads them (README)
   ['God\'s Cab', 'https://web.archive.org/web/20150325152659/http://www.signalsaudio.com/free/Gods_Cab_1.4.zip', 'free Mesa cabinet impulse responses, by SignalsAudio'],
   ['TONE3000', 'https://www.tone3000.com', 'the built-in neural captures, by their creators'],
@@ -330,33 +329,21 @@ function renderAbout(box) {
     box.innerHTML = head + '<p class="set-hint">Asking ' + THE_PI + '…</p>';
   } else {
     const u = d.update || (S.hello && S.hello.update) || {};
-    const pj = d.project || {}, a = d.app || {}, e = d.engine, sy = d.system, nw = d.network, c = d.content;
+    const a = d.app || {}, e = d.engine, sy = d.system, nw = d.network, c = d.content;
     const up = s => s >= 86400 ? Math.floor(s / 86400) + ' d ' + Math.floor(s % 86400 / 3600) + ' h'
       : s >= 3600 ? Math.floor(s / 3600) + ' h ' + Math.floor(s % 3600 / 60) + ' min' : Math.floor(s / 60) + ' min';
     const row = (k, v) => `<div class="ab-row"><span>${k}</span><b>${v}</b></div>`;
-    const phase = p => {
-      const st = /done/i.test(p.status) ? 'done' : /progress/i.test(p.status) ? 'now' : 'todo';
-      return `<li class="ab-ph ${st}"><i></i><span class="ab-n">${p.n}</span><span class="ab-goal">${h(p.goal)}</span>
-        <span class="ab-st">${st === 'done' ? h(p.finished || 'done') : st === 'now' ? 'in progress' : ''}</span></li>`;
-    };
     const host = nw.hostname ? nw.hostname + '.local' : '';
     const ext = (url, text) => `<a href="${h(url)}" target="_blank" rel="noopener">${h(text)}</a>`;
     box.innerHTML = head + `
       <section class="ab-hero">
         <span class="ab-logo">XUPEDAL</span>
         <p>${HOST === 'desktop' ? 'A guitar pedal simulator for desktop: real-time effects, neural captures and cabinet impulse responses, played through your audio interface.' : 'A guitar pedal simulator for the Raspberry Pi 5: real-time effects, neural captures and cabinet impulse responses, played from a browser on a laptop or phone.'}</p>
-        <span class="ab-ver">version ${h(a.version)} · build ${h(d.version.commit)}${d.version.date ? ' · ' + h(d.version.date) : ''}</span>
+        <span class="ab-ver">version ${h(a.version)}${d.version.commit && d.version.commit !== '?' ? ' · build ' + h(d.version.commit) + (d.version.date ? ' · ' + h(d.version.date) : '') : ''}</span>
         ${u.newer ? `<span class="ab-new"><i class="upd-dot"></i>Version ${h(u.latest)} is available. ${ext(u.url, 'Get it on xupedal.com ↗')}</span>` : ''}
         <span class="ab-copy">© ${h(a.year)} ${h(a.author)}</span>
         <span class="ab-links">${a.source ? ext(a.source, 'Source code ↗') : ''}${a.website ? ext(a.website, 'Website ↗') : ''}</span>
       </section>
-      ${pj.vision && pj.vision.length ? `<section class="set-sec"><h3>Where it's heading</h3>
-        <ul class="ab-vision">${pj.vision.map(v => `<li><b>${h(v.title)}:</b> ${h(v.text)}</li>`).join('')}</ul></section>` : ''}
-      ${pj.phases && pj.phases.length ? `<section class="set-sec"><h3>Roadmap <span>${h(pj.current)}</span></h3>
-        <ol class="ab-phases">${pj.phases.map(phase).join('')}</ol>
-        ${pj.started ? `<p class="set-hint">Study project since ${h(pj.started)}.</p>` : ''}
-        ${pj.concepts && pj.concepts.length ? `<details class="ab-concepts"><summary>${row('Concepts studied', pj.concepts.length)}</summary>
-          <ul>${pj.concepts.map(x => `<li>${h(x)}</li>`).join('')}</ul></details>` : ''}</section>` : ''}
       <section class="set-sec"><h3>Updates</h3>
         <div class="ab-row"><span>Check for new versions</span><div class="seg seg-sm" role="group">${[['on', 'On'], ['off', 'Off']].map(([v, t]) =>
           `<button data-set="updateCheck" data-val="${v}" aria-pressed="${(SETTINGS.updateCheck || 'on') === v}">${t}</button>`).join('')}</div></div>

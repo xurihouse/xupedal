@@ -31,6 +31,7 @@ struct EffectInfo {
     std::string transfer_label = "output vs input";
     std::vector<std::pair<std::string, int>> eq_bands; // EQ only: (knob, Hz)
     std::string short_name;                           // on Board cards, if the name is too long there ("" = name)
+    std::string resp_label, resp_note;                // frequency response caption and note ("" = the drive pedals' default)
 };
 
 constexpr int MAX_PARAMS = 16;

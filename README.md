@@ -34,7 +34,7 @@ instrument input, ideally with an ASIO driver (see below).
 
 ### Download and install
 
-1. Download **[Xupedal-Setup.exe](https://github.com/xurihouse/xupedal/releases/latest/download/Xupedal-Setup.exe)**.
+1. Download **Xupedal-Setup-*version*.exe** from the [latest release](https://github.com/xurihouse/xupedal/releases/latest) (under Assets).
 2. The beta isn't signed with a code-signing certificate yet, so Windows warns
    twice the first time:
    - the browser may say the file "isn't commonly downloaded": open the
@@ -89,7 +89,7 @@ folders there.
 
 ### Update and uninstall
 
-To update, download the new `Xupedal-Setup.exe` and run it; your presets and
+To update, download the new `Xupedal-Setup-<version>.exe` and run it; your presets and
 settings stay. Xupedal tells you when there is one: an orange dot on the
 Settings gear, and a link in Settings > About. To remove Xupedal: Windows Settings → Apps → Xupedal →
 Uninstall. Your files in `%APPDATA%\Xupedal` stay; delete that folder too to
@@ -201,10 +201,14 @@ the C++ engine and checked sample by sample against the Python versions.
 | Flanger | Modulation | A 0.2–15 ms delay swept by an LFO with feedback: a moving comb filter | textbook comb filters |
 | Phaser | Modulation | Four first-order all-pass filters swept by an LFO, mixed with the dry signal: two moving notches | textbook all-pass filters |
 | Tremolo | Modulation | Volume follows an LFO, sine bent towards square by Shape | textbook |
+| Rotary | Modulation | A spinning-speaker cabinet: a crossover splits horn and drum, each rotor a moving delay (Doppler) and a swell, with inertia when Speed changes | textbook Doppler and crossovers |
 | Delay | Delay | A circular buffer with a darkening feedback loop | textbook |
 | Reverb | Reverb | Eight feedback comb filters in parallel, four all-passes in series | [Freeverb](https://ccrma.stanford.edu/~jos/pasp/Freeverb.html), public-domain C++ by Jezar at Dreampoint |
 | Compressor | Dynamics | Envelope follower, gain computer (threshold and ratio), make-up gain, Blend for the pick attack | textbook dynamics |
+| Noise gate | Dynamics | Envelope follower, open/close thresholds (hysteresis), hold time and a smooth release | textbook dynamics |
 | EQ | Filter | Seven peaking biquads one octave apart (100 Hz–6.4 kHz), ±15 dB | [Audio EQ Cookbook](https://www.w3.org/TR/audio-eq-cookbook/) by Robert Bristow-Johnson |
+| Envelope filter | Filter | An auto-wah: the picking envelope sweeps a resonant state-variable filter from 200 Hz to 3.2 kHz | textbook state-variable filter |
+| Amp sim | Amp and cab | Two triode-like preamp stages, the classic three-knob tone stack from its circuit equations, a push-pull power amp with sag; runs at 4x oversampling. Add a cab after it | tone stack after Yeh & Smith (DAFx 2006) |
 | Cab sim v1.5 | Amp and cab | A speaker cabinet faked with fixed filters: high-pass 80 Hz, low-pass 5 kHz, three peaking bands | Audio EQ Cookbook (as above) |
 
 God's Cab (CAPTURE) applies a real cabinet's impulse response by FFT

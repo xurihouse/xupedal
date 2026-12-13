@@ -14,6 +14,7 @@ namespace xp {
 XP_EFFECT(boost) XP_EFFECT(overdrive) XP_EFFECT(tsdrive) XP_EFFECT(distortion) XP_EFFECT(fuzz)
 XP_EFFECT(chorus) XP_EFFECT(tremolo) XP_EFFECT(vibrato) XP_EFFECT(delay) XP_EFFECT(reverb)
 XP_EFFECT(eq) XP_EFFECT(cabsim) XP_EFFECT(flanger) XP_EFFECT(phaser) XP_EFFECT(compressor)
+XP_EFFECT(rotary) XP_EFFECT(envfilter) XP_EFFECT(noisegate) XP_EFFECT(ampsim)
 const EffectInfo& ircab_info();
 XP_EFFECT(namts9) XP_EFFECT(namcentaur) XP_EFFECT(namrat) XP_EFFECT(namjcm800)
 #undef XP_EFFECT
@@ -28,9 +29,10 @@ const std::vector<Entry>& entries() {
         {distortion_info, make_distortion},
         {fuzz_info, make_fuzz}, {namts9_info, make_namts9},
         {namcentaur_info, make_namcentaur}, {namrat_info, make_namrat}, {chorus_info, make_chorus}, {tremolo_info, make_tremolo},
-        {vibrato_info, make_vibrato}, {flanger_info, make_flanger}, {phaser_info, make_phaser},
+        {vibrato_info, make_vibrato}, {flanger_info, make_flanger}, {phaser_info, make_phaser}, {rotary_info, make_rotary},
         {delay_info, make_delay}, {reverb_info, make_reverb}, {compressor_info, make_compressor},
-        {eq_info, make_eq}, {namjcm800_info, make_namjcm800}, {cabsim_info, make_cabsim}, {ircab_info, make_ircab_loaded},
+        {noisegate_info, make_noisegate}, {eq_info, make_eq}, {envfilter_info, make_envfilter},
+        {ampsim_info, make_ampsim}, {namjcm800_info, make_namjcm800}, {cabsim_info, make_cabsim}, {ircab_info, make_ircab_loaded},
     };
     return e;
 }

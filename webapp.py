@@ -115,36 +115,6 @@ def _read(path):
         return ""
 
 
-def project_info():
-    """The project for Settings -> About, from docs/project.json (the lab's
-    study log; absent in the public release): start date, current phase, the roadmap's phase table,
-    the vision and priorities, the concepts studied so far. The page gets
-    the same fields as before ("started" as "Nov 17, 2026", "current" as
-    "Phase 2 – First effects in code")."""
-    try:
-        d = json.loads(_read(ROOT / "docs" / "project.json") or "{}")
-    except ValueError:
-        d = {}
-    if not d:                                  # the public release has no study log
-        return {}
-    phases = d.get("phases") or []
-    cur = next((p for p in phases if p.get("n") == d.get("current_phase")), None)
-    started = d.get("started", "")
-    try:
-        started = time.strftime("%b %-d, %Y", time.strptime(started, "%Y-%m-%d"))
-    except ValueError:
-        pass
-    return {
-        "started": started,
-        "current": f"Phase {cur['n']} – {cur['goal']}" if cur else "",
-        "phases": [{"n": p.get("n"), "goal": p.get("goal", ""), "status": p.get("status", ""),
-                    "finished": p.get("finished", "")} for p in phases],
-        "vision": d.get("vision") or [],
-        "priorities": d.get("priorities") or [],
-        "concepts": d.get("concepts") or [],
-    }
-
-
 # Settings -> About: the software itself (version from the VERSION file).
 APP = {"name": "Xupedal", "author": "Ramon Rocha Moreira", "year": "2026",
        "license": "GPL-3.0-or-later",
@@ -217,7 +187,6 @@ def about_info():
         "type": "about",
         "app": {**APP, "version": _read(ROOT / "VERSION") or "?"},
         "update": update_state(),
-        "project": project_info(),
         "version": {"commit": commit[0] if commit[0] else "?", "date": commit[1] if len(commit) > 1 else "",
                     "subject": commit[2] if len(commit) > 2 else ""},
         "uptime_s": round(time.time() - STARTED),
@@ -715,8 +684,9 @@ def library_list():
         if e.get("missing"):                   # a capture without its files: only kept on boards
             continue
         d = {k: e[k] for k in ("type", "name", "kind", "description", "learn", "origin", "source")}
-        if e.get("short_name"):
-            d["short_name"] = e["short_name"]
+        for k in ("short_name", "resp_label", "resp_note"):   # only when the effect sets them
+            if e.get(k):
+                d[k] = e[k]
         slug = up.slug_of(e["type"])
         if slug:
             try:

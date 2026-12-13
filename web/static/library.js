@@ -31,7 +31,7 @@ const PLANNED = [
   ['Xu-Rodent', 'distortion', 'capture', 'hard-clipping op-amp circuits', 'xubench'],
   ['Xu-Tangerine Distortion', 'distortion', 'capture', 'black-box neural modelling', 'xubench'],
   ['Xu-Storm Fuzz', 'fuzz', 'capture', 'modelling extreme clipping and how it gates', 'xubench'],
-  ['Xu-95', 'modulation', 'capture', 'modelling a time-varying effect', 'xubench'],
+  ['Xu-96 Phaser', 'modulation', 'capture', 'modelling a time-varying effect', 'xubench'],
   ['Xu-Lagoon Chorus', 'modulation', 'capture', 'comparing your chorus to the real one', 'xubench'],
 ];
 // Origin: where a model comes from, a separate idea from its type. Its tag

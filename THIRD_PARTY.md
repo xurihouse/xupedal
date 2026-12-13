@@ -20,7 +20,7 @@ None of these are copied into this repository; the installer gets them.
 
 ## The Windows version
 
-The Windows download (`Xupedal-Setup.exe`) is built with the same libraries as above, taken
+The Windows download (`Xupedal-Setup-<version>.exe`) is built with the same libraries as above, taken
 from [vcpkg](https://vcpkg.io) (`cpp/vcpkg.json`), and brings these along:
 
 | What | Used for | Licence |
