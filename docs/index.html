@@ -32,7 +32,7 @@
     <a href="#install">Install</a>
   </nav>
   <div class="top-r">
-    <span class="mono dim">v0.2.2 · GPL-3.0</span>
+    <span class="mono dim">v0.2.3 · GPL-3.0</span>
     <a class="btn" href="https://github.com/xurihouse/xupedal">Source ↗</a>
   </div>
 </header>
@@ -128,7 +128,7 @@
   <div class="two">
     <div class="panel">
       <p class="eyebrow">Download</p>
-      <p><a class="btn btn-on" href="https://github.com/xurihouse/xupedal/releases/download/v0.2.2/Xupedal-Setup-0.2.2.exe">Download for Windows</a></p>
+      <p><a class="btn btn-on" href="https://github.com/xurihouse/xupedal/releases/download/v0.2.3/Xupedal-Setup-0.2.3.exe">Download for Windows</a></p>
       <p class="note">Windows 10 or 11, 64-bit · free · no administrator rights needed</p>
       <ol class="steps">
         <li>The beta isn't code-signed yet, so Windows warns twice the first time: in the browser, open the download's menu (…) and choose <b>Keep</b>.</li>
@@ -176,6 +176,28 @@ sh deploy/install.sh</code></pre></li>
   </div>
 </section>
 
+<section class="wrap" id="contact">
+  <p class="eyebrow">Contact</p>
+  <h2>Get in touch</h2>
+  <div class="three">
+    <div class="panel">
+      <p class="eyebrow">Email</p>
+      <p><a class="mail" data-u="hello" data-d="xupedal.com">hello [at] xupedal [dot] com</a></p>
+      <p class="note">Questions, ideas, or to say hello.</p>
+    </div>
+    <div class="panel">
+      <p class="eyebrow">Instagram</p>
+      <p><a href="https://www.instagram.com/xupedal/">@xupedal ↗</a></p>
+      <p class="note">Videos, sounds and news.</p>
+    </div>
+    <div class="panel">
+      <p class="eyebrow">Problems and requests</p>
+      <p><a href="https://github.com/xurihouse/xupedal/issues">GitHub Issues ↗</a></p>
+      <p class="note">Something doesn't work, or a feature you'd like (needs a GitHub account).</p>
+    </div>
+  </div>
+</section>
+
 </main>
 
 <footer class="wrap foot">
@@ -183,8 +205,16 @@ sh deploy/install.sh</code></pre></li>
   <span>© 2026 Ramon Rocha Moreira · <a href="https://github.com/xurihouse/xupedal/blob/main/LICENSE">GPL-3.0-or-later</a>
     · <a href="https://github.com/xurihouse/xupedal/blob/main/THIRD_PARTY.md">Credits</a>
     · <a href="https://github.com/xurihouse/xupedal/blob/main/CHANGELOG.md">Changelog</a>
-    · Code written with Claude Code · <a href="https://github.com/xurihouse/xupedal">Source</a></span>
+    · <a href="#contact">Contact</a>
+    · <a href="https://github.com/xurihouse/xupedal">Source</a></span>
 </footer>
+<script>
+  // the address is put together here, so it isn't in the page's text for simple bots
+  for (const a of document.querySelectorAll('a.mail')) {
+    const m = a.dataset.u + '@' + a.dataset.d;
+    a.href = 'mailto:' + m; a.textContent = m;
+  }
+</script>
 
 </body>
 </html>

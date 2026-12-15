@@ -1752,6 +1752,47 @@ async def handle(msg, ws=None):
         await broadcast({"type": "fx", "id": pid, "bypass": fx.bypass, "values": fx.values, "theory": await theory(fx)})
         await push_preset_state()
         return
+    if t in ("pedal_save", "pedal_revert"):    # Stage: one pedal's changes kept in the preset, or undone
+        pid, prid = msg.get("id"), current["id"]
+        fx = board.fx.get(pid)
+        if fx is None or prid is None or prid not in presets.items:
+            return
+        if t == "pedal_save":
+            mine = next((p for p in snapshot()["pedals"] if p["id"] == pid), None)
+            if mine is None or not await asyncio.to_thread(presets.save_pedal, prid, mine):
+                await note("This pedal isn't in the saved preset yet: save the whole preset.")
+                return
+            await push_presets()
+            return
+        q = next((p for p in presets.items[prid]["board"].get("pedals") or []
+                  if p.get("id") == pid and p.get("type") == fx.type), None)
+        if q is None:
+            return
+        for k, v in (q.get("values") or {}).items():
+            if k in fx.values:
+                fx.set(k, float(v))
+                await link.send({"type": "set", "id": pid, "key": k, "value": fx.values[k]})
+        if fx.bypass != bool(q.get("bypass")):
+            fx.bypass = bool(q.get("bypass"))
+            await link.send({"type": "bypass", "id": pid, "on": fx.bypass})
+        sel = q.get("ir")
+        if fx.is_cab and isinstance(sel, dict) and sel != fx.sel and fx.select(sel, ircat):
+            await link.send({"type": "cab", "id": pid, "ir_file": fx.ir_file})
+            await broadcast({"type": "cab", "id": pid, "cab": await cab_view(fx.ir_file)})
+        if fx.is_nam:
+            was = (fx.nam_file, fx.runs_lite)
+            fx.lite = q.get("lite") is True
+            if q.get("nam"):
+                fx.select_nam(str(q["nam"]))
+            if (fx.nam_file, fx.runs_lite) != was:
+                await link.send(nam_msg(pid, fx))
+                await broadcast({"type": "nam", "id": pid, "nam": nam_view(fx)})
+                if fx.runs_lite != was[1]:
+                    await broadcast(await board_info())
+        save_soon()
+        await broadcast({"type": "fx", "id": pid, "bypass": fx.bypass, "values": fx.values, "theory": await theory(fx)})
+        await push_preset_state()
+        return
     if t in ("set", "bypass", "cab"):
         pid = msg["id"]
         fx = board.fx[pid]

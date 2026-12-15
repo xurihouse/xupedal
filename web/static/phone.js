@@ -1720,7 +1720,7 @@ function phResetSheet() {
   phOpenSheet({ eyebrow: 'SETTINGS', title: 'Back to defaults?', body });
   body.querySelector('[data-a=go]').onclick = () => {
     phCloseSheet();
-    const keep = { libFilters: SETTINGS.libFilters, stageMode: SETTINGS.stageMode, stageLayout: SETTINGS.stageLayout };
+    const keep = { libFilters: SETTINGS.libFilters, stageMode: SETTINGS.stageMode, stageLayout: SETTINGS.stageLayout, stageKnobs: SETTINGS.stageKnobs };
     Object.assign(SETTINGS, SETTINGS_DEFAULT, keep);
     send({ type: 'settings', values: SETTINGS });
     settingsChanged();

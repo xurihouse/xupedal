@@ -3,6 +3,18 @@
 What changed in each release of Xupedal, newest first. Versions follow the
 `VERSION` file; the app shows it in Settings → About.
 
+## 0.2.3 – 2026-12-15
+
+- Stage on laptop and desktop: every pedal's knobs and EQ sliders, turnable.
+- Stage: a Knobs button shows or hides them.
+- Stage: save or revert one pedal, or all changes at once.
+- Stage: switching presets asks to save changes, except while locked.
+- Stage: the Row layout now fills the whole screen.
+- Stage: unlocking with a mouse no longer locks it again.
+- A Tuner button in the header opens the tuner from any tab.
+- Settings → About and the website: shorter credits line.
+- Website: a Contact section (email, Instagram, GitHub Issues).
+
 ## 0.2.2 – 2026-12-13
 
 - New pedals: Rotary, Envelope filter, Noise gate, Amp sim.

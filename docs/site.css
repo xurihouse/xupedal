@@ -98,6 +98,10 @@ h3 { font-size: 19px; margin: 4px 0 8px; }
 .card p:last-child { color: var(--muted); font-size: 15px; margin: 0; }
 
 .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.three .panel p { margin: 0; }
+.three .panel .eyebrow { margin-bottom: 10px; }
+.three .panel .note { margin-top: 10px; }
 .panel, .steps li { min-width: 0; }
 .need { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 10px; color: var(--text-2); }
 
@@ -105,7 +109,7 @@ h3 { font-size: 19px; margin: 4px 0 8px; }
   border-top: 1px solid var(--border); color: var(--muted); font-size: 13px; }
 
 @media (max-width: 860px) {
-  .captures, .two { grid-template-columns: minmax(0, 1fr); }
+  .captures, .two, .three { grid-template-columns: minmax(0, 1fr); }
   .top nav { display: none; }
 }
 @media (max-width: 520px) {

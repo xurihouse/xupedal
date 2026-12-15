@@ -1,12 +1,16 @@
 // SPDX-FileCopyrightText: 2026 Ramon Rocha Moreira
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Stage: a big, simple screen for playing live (Mac and iPhone, touch first).
-// Two modes: Pedals (one tile per pedal on the cable path, tap = on/off) and
-// Presets (one tile per preset chosen for Stage, tap = load; drag a tile to
-// change the order, right-click for the preset menu). Pedal changes made here are
-// temporary, like on a hardware multi-effect: switching presets never asks to
-// save. Lock: only the tiles, the mode toggle, the layout, the preset arrows and the
-// tuner work (no dragging, no menu); unlocking needs a ~1 s press-and-hold.
+// Two modes: Pedals (one tile per pedal on the cable path, tap = on/off; on a
+// laptop or desktop the tile also holds all the pedal's knobs, the EQ its sliders,
+// turned like on the Board) and Presets (one tile per preset chosen for Stage,
+// tap = load; drag a tile to change the order, right-click for the preset menu).
+// Changes made here: a pedal that differs from the preset shows Revert (red
+// arrow) and Save (floppy) for itself; the bar has Revert all / Save all; switching
+// preset asks to save first, like the Board (2026-12-15). Lock: only the tiles,
+// the mode toggle, the layout, the knobs toggle, the preset arrows and the tuner work (no knobs,
+// no dragging, no menu, no Save/Revert; a preset switch never asks); unlocking
+// needs a ~1 s press-and-hold.
 // Layout: Grid or Row (one row of tiles). Mode and layout are settings (kept
 // on the Pi); the lock stays with this browser.
 // Reached as the Stage tab (#stage) or /stage (the address for "Add to Home Screen").
@@ -24,6 +28,8 @@ const STAGE_LAYOUTS = [
   ['grid', 'Grid', '<svg viewBox="0 0 24 24" width="22" height="22"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>'],
   ['row', 'Row', '<svg viewBox="0 0 24 24" width="22" height="22"><rect x="1.5" y="7" width="6" height="10" rx="1.5"/><rect x="9" y="7" width="6" height="10" rx="1.5"/><rect x="16.5" y="7" width="6" height="10" rx="1.5"/></svg>'],
 ];
+// knobs on the pedal tiles shown or not (a setting; laptop and desktop Stage only)
+Object.defineProperty(stage, 'knobs', { get: () => SETTINGS.stageKnobs !== 'off' });
 Object.defineProperty(stage, 'layout', { get: () => STAGE_LAYOUTS.some(l => l[0] === SETTINGS.stageLayout) ? SETTINGS.stageLayout : 'grid' });
 const saveStage = () => { try { localStorage.setItem(STAGE_KEY, JSON.stringify({ locked: stage.locked })); } catch (e) { /* ok */ } };
 // the presets on Stage, in their Stage order (presets/stage.txt on the Pi)
@@ -36,7 +42,9 @@ function renderStage() {
   $('st-num').textContent = i >= 0 ? 'PRESET ' + two(cur.n)            // its number in the Presets tab
     : cur ? 'NOT ON STAGE' : S.presets.length ? 'NOT A PRESET' : 'NO PRESETS';
   $('st-name').innerHTML = (cur ? iconSVG(cur.icon, 30, 'st-nic', cur.icon_color) : '') + `<span class="st-ntext">${esc(cur ? cur.name : 'Unsaved board')}</span>`;
-  $('st-changed').hidden = !(cur && S.preset.edited);
+  $('st-changed').classList.toggle('off', !(cur && S.preset.edited));   // (its room stays: nothing moves)
+  const nch = (S.preset.changes || []).length;
+  $('st-chg-txt').textContent = nch ? `${nch} change${nch === 1 ? '' : 's'}` : 'changed on stage';
   $('st-prev').disabled = !list.length || i === 0;
   $('st-next').disabled = !list.length || (i >= 0 && i === list.length - 1);
   for (const b of document.querySelectorAll('#st-mode button')) b.setAttribute('aria-pressed', String(b.dataset.mode === stage.mode));
@@ -45,6 +53,9 @@ function renderStage() {
   $('st-layout-txt').textContent = STAGE_LAYOUTS[li][1];
   $('st-layout').title = `Layout: ${STAGE_LAYOUTS[li][1]} (tap for ${nextL[1]})`;
   $('st-layout').setAttribute('aria-label', `Layout: ${STAGE_LAYOUTS[li][1]}. Tap for ${nextL[1]}`);
+  $('st-knobs').hidden = stage.mode !== 'pedals';
+  $('st-knobs').setAttribute('aria-pressed', String(stage.knobs));
+  $('st-knobs').title = stage.knobs ? 'Knobs shown on the pedal tiles (tap to hide them)' : 'Knobs hidden (tap to show them on the pedal tiles)';
   const v = $('view-stage');
   v.classList.toggle('locked', stage.locked);
   $('st-lock').setAttribute('aria-pressed', String(stage.locked));
@@ -59,13 +70,18 @@ function renderStageTiles() {
   const box = $('st-tiles');
   let html = '';
   if (stage.mode === 'pedals') {
+    const changed = stageChangedIds();
     for (const id of S.path) {
       const p = S.pedals[id];
       if (!p) continue;
       const [c, cl, cd, fam] = typeOf(p.kind), on = !p.bypass;   // the theme's type colours (light: deeper)
-      html += `<button class="st-tile pedal${on ? ' on' : ''}" data-id="${esc(id)}" aria-pressed="${on}"
+      // (a div, not a button: the knobs and Save / Revert are buttons and controls inside it)
+      html += `<div class="st-tile pedal${on ? ' on' : ''}" role="button" tabindex="0" data-id="${esc(id)}" aria-pressed="${on}"
         style="--c:${c};--cl:${cl};--cd:${cd}"><span class="st-fam">${esc(fam)}</span>
-        <span class="st-tname">${esc(pedalLabel(id))}</span><span class="st-state"><i></i>${on ? 'ON' : 'OFF'}</span></button>`;
+        <span class="st-tname">${esc(pedalLabel(id))}</span>${stage.knobs ? stageKnobsHTML(p) : ''}
+        <span class="st-foot"><span class="st-state"><i></i>${on ? 'ON' : 'OFF'}</span>${changed.has(id) && !stage.locked ? `<span class="st-pact">
+          <button class="st-pbtn st-prev-btn" data-pact="revert" title="Revert ${esc(pedalLabel(id))} to the preset" aria-label="Revert ${esc(pedalLabel(id))} to the preset">${ST_REVERT_ICO}</button><button
+            class="st-pbtn st-psave-btn" data-pact="save" title="Save ${esc(pedalLabel(id))} into the preset" aria-label="Save ${esc(pedalLabel(id))} into the preset">${ST_SAVE_ICO}</button></span>` : ''}</span></div>`;
     }
     if (!html) html = `<p class="st-empty">No pedals on the cable path.</p>`;
   } else {
@@ -79,8 +95,132 @@ function renderStageTiles() {
       ? `<p class="st-empty">No presets on stage yet. In Presets, right-click a preset and choose “Add to stage”.</p>`
       : `<p class="st-empty">No presets yet: save some on the Board first.</p>`;
   }
+  // the same tiles as on screen (only knob values differ): keep them, just turn the
+  // knobs (a knob being turned keeps its element; rebuilt when the turn ends)
+  const key = stage.layout + '|' + html;
+  if (key === stLastHTML && box.childElementCount) { stageSyncKnobs(); return; }
+  if (stKnob) { stKnob.later = true; stageSyncKnobs(); return; }
+  stLastHTML = key;
   box.innerHTML = html;
   fitStageTiles();
+}
+let stLastHTML = '';
+
+// ------------------------------------------------- knobs on the pedal tiles
+// All of a pedal's knobs (the EQ: its sliders and small curve, as on its Board
+// card), as big as the tile allows (fitStageKnobs). Turned with knobs.js, like
+// on the Board: drag up / down, Shift = fine, double-click = default. Not while
+// locked. A tap on the knobs never switches the pedal.
+const ST_REVERT_ICO = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg>';
+const ST_SAVE_ICO = '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M5 3h11l3 3v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8V3"/><rect x="7" y="13" width="10" height="6" rx="1"/></svg>';
+// pedals whose knobs, on/off, IR or capture differ from the loaded preset (an
+// added pedal isn't in the preset: only Save all keeps it)
+function stageChangedIds() {
+  if (!presetById(S.preset.id)) return new Set();
+  return new Set((S.preset.changes || []).filter(c => c.id && c.what !== 'added').map(c => c.id));
+}
+function stageKnobsHTML(p) {
+  if (p.eq) return `<div class="st-knobs st-eq">${eqSlidersHTML(p)}</div>`;
+  const keys = Object.keys(p.params);
+  if (!keys.length) return '';
+  return `<div class="st-knobs">${keys.map(k => `<div class="stk" data-knob="${esc(k)}" data-id="${esc(p.id)}"
+      aria-label="${esc(label(k, p.params[k]))}" title="Drag up or down to turn (Shift = fine, double-click = default)">${knobSVG(84, 'var(--ka)')}
+      <span class="stk-name">${esc(label(k, p.params[k]))}</span><span class="stk-val"></span></div>`).join('')}</div>`;
+}
+// every control on the tiles shows its pedal's value (not the one being turned)
+function stageSyncKnobs() {
+  for (const el of $('st-tiles').querySelectorAll('[data-knob]')) {
+    const p = S.pedals[el.dataset.id], k = el.dataset.knob;
+    if (!p || !p.params[k] || (stKnob && stKnob.el === el)) continue;
+    setCtl(el, p.params[k], toPos(p.params[k], p.values[k]));
+    const v = el.querySelector('.stk-val');
+    if (v) v.textContent = readout(p.params[k], p.values[k]);
+  }
+  for (const cv of $('st-tiles').querySelectorAll('canvas[data-eqcv]')) {   // a lit tile: the curve in its ink
+    const t = cv.closest('.st-tile');
+    drawEqMini(cv, S.pedals[cv.dataset.eqcv], t.classList.contains('on') ? getComputedStyle(t).getPropertyValue('--ink').trim() : undefined);
+  }
+}
+// knob size and columns per tile: try every column count, keep the biggest
+// knob that fits with its name and value under it; too small: no knobs (the
+// tile is still the on/off switch)
+function fitStageKnobs() {
+  const box = $('st-tiles');
+  for (const kb of box.querySelectorAll('.st-knobs')) {
+    kb.classList.remove('hide');
+    const W = kb.clientWidth, H = kb.clientHeight;
+    if (kb.classList.contains('st-eq')) {          // sliders: as tall as the room under the name
+      const th = Math.max(0, Math.min(320, H - 34));
+      kb.style.setProperty('--vsh', th + 'px');
+      kb.classList.toggle('hide', th < 40 || W < 120);
+      continue;
+    }
+    const n = kb.children.length, GX = 6, GY = 8;
+    const longest = Math.max(...[...kb.querySelectorAll('.stk-name')].map(e => e.textContent.length));
+    let best = null;
+    for (const small of [false, true]) {             // names and values, else names only
+      const LH = small ? 18 : 36;
+      for (let cols = n; cols >= 1; cols--) {        // (the same size: more columns, fewer rows)
+        const rows = Math.ceil(n / cols);
+        const cw = (W - GX * (cols - 1)) / cols;
+        const s = Math.min(cw, (H - GY * (rows - 1)) / rows - LH, 130);
+        if (cols > 1 && cw < longest * Math.max(11, Math.min(16, s / 5.5)) * 0.62) continue;   // the names must fit
+        if (!best || s > best.s + 0.5) best = { s, cols, small };
+      }
+      if (best.s >= 56) break;
+    }
+    kb.classList.toggle('hide', !best || best.s < 30);
+    if (!best) continue;
+    kb.classList.toggle('noval', best.small);
+    kb.style.setProperty('--kc', best.cols);
+    kb.style.setProperty('--ks', Math.floor(best.s) + 'px');
+    kb.style.setProperty('--kfs', Math.round(Math.max(11, Math.min(16, best.s / 5.5))) + 'px');
+  }
+  stageSyncKnobs();
+}
+
+// turning: the pointer is captured by the tiles box until it lets go
+let stKnob = null, stKnobDragged = false;
+function stKnobDown(e) {
+  if (stage.mode !== 'pedals' || (e.button !== undefined && e.button !== 0) || stKnob) return;
+  const el = e.target.closest('.st-knobs [data-knob]');
+  if (!el || stage.locked) return;
+  const d = knobStart(e, el, $('view-stage'), (id, key) => {
+    const o = $('st-tiles').querySelector(`.stk[data-id="${CSS.escape(id)}"][data-knob="${CSS.escape(key)}"] .stk-val`);
+    if (o) o.textContent = readout(S.pedals[id].params[key], S.pedals[id].values[key]);
+  });
+  if (!d) return;                                   // a double-click: back to the default
+  stKnob = d;
+  try { $('st-tiles').setPointerCapture(e.pointerId); } catch (err) { /* gone */ }
+}
+function stKnobMove(e) {
+  if (!stKnob || e.pointerId !== stKnob.pointer) return;
+  stKnobDragged = true;
+  knobTurn(stKnob, e);
+}
+function stKnobUp(e) {
+  if (!stKnob || e.pointerId !== stKnob.pointer) return;
+  const later = stKnob.later;
+  knobEnd(stKnob); stKnob = null;
+  setTimeout(() => { stKnobDragged = false; }, 0);
+  if (later) renderStageTiles(); else stageSyncKnobs();
+}
+
+// Save / Revert one pedal; Save all / Revert all (the whole preset)
+function stagePedalAction(id, what) {
+  if (stage.locked) return;
+  send({ type: what === 'save' ? 'pedal_save' : 'pedal_revert', id });
+}
+async function stageRevertAll() {
+  const cur = presetById(S.preset.id), n = (S.preset.changes || []).length;
+  if (!cur || !S.preset.edited || stage.locked) return;
+  const ok = await askDialog({ title: `Throw away ${n || 'the'} change${n === 1 ? '' : 's'}?`,
+    text: `${cur.name} goes back to how it was last saved.`, ok: 'Revert all', danger: true });
+  if (ok) send({ type: 'preset_load', id: cur.id });
+}
+function stageSaveAll() {
+  const cur = presetById(S.preset.id);
+  if (cur && S.preset.edited && !stage.locked) send({ type: 'preset_save', id: cur.id });
 }
 
 // tiles as big as the space allows: try every column count and keep the one
@@ -88,6 +228,7 @@ function renderStageTiles() {
 function fitStageTiles() {
   const box = $('st-tiles'), n = box.querySelectorAll('.st-tile').length;
   box.classList.toggle('row', stage.layout === 'row');
+  box.classList.toggle('knobbed', stage.mode === 'pedals' && stage.knobs);
   if (!n || !box.clientWidth) return;
   const gap = parseFloat(getComputedStyle(box).gap) || 12;
   const W = box.clientWidth, H = box.clientHeight, MIN_H = 62;
@@ -115,17 +256,19 @@ function fitStageTiles() {
   }
   // low tiles: name and state only (the type label goes; the colour still says it)
   box.classList.toggle('short', !best || best.h < 96);
+  box.classList.toggle('tall', !!best && best.h >= 300);
   // the name's size follows the tile (a long name like "Distortion" still fits)
   const w = best ? best.w : 150, h = best ? best.h : 72;
   box.style.setProperty('--tfs', Math.round(Math.max(16, Math.min(34, w / 6.6, h / 3))) + 'px');
+  fitStageKnobs();
 }
 
-// Row: one row, tiles as wide as fits (no narrower than 130 px: then the row
-// scrolls sideways), up to about 1.3 times as high as wide, centred
+// Row: one row, all tiles the same size, together as wide and high as the
+// screen (2026-12-15: no size cap; narrower than 170 px: the row scrolls sideways)
 function fitStageRow(box, n, gap, W, H) {
-  const MIN_W = 130;
-  const w = Math.max(MIN_W, Math.min(320, (W - gap * (n - 1)) / n));
-  const h = Math.max(62, Math.min(H - 4, w * 1.3));
+  const MIN_W = 170;
+  const w = Math.max(MIN_W, (W - gap * (n - 1)) / n);
+  const h = Math.max(62, H - (w * n + gap * (n - 1) > W + 1 ? 14 : 0));   // (room for the scrollbar)
   const fits = w * n + gap * (n - 1) <= W + 1;
   box.classList.toggle('fits', fits);
   box.style.gridTemplateColumns = '';
@@ -135,7 +278,9 @@ function fitStageRow(box, n, gap, W, H) {
   box.style.alignContent = 'center';
   box.style.justifyContent = fits ? 'center' : 'start';
   box.classList.toggle('short', h < 96);
+  box.classList.toggle('tall', h >= 300);
   box.style.setProperty('--tfs', Math.round(Math.max(16, Math.min(34, w / 6.6, h / 3))) + 'px');
+  fitStageKnobs();
 }
 
 // ------------------------------------------------------------------ tuner
@@ -209,10 +354,17 @@ function stageLink(up) {
   if (up && tunerOpen) send({ type: 'tuner', on: true });   // a new connection: ask again
 }
 
-function stagePreset(d) {
+function stagePreset(d, ask = false) {
   const list = stageList(), i = list.findIndex(p => p.id === S.preset.id);
   const j = i < 0 ? (d > 0 ? 0 : list.length - 1) : i + d;
-  if (list[j]) send({ type: 'preset_load', id: list[j].id });     // never asks to save
+  if (list[j]) (ask ? stageLoad : id => send({ type: 'preset_load', id }))(list[j].id);   // (the phone never asks)
+}
+// load a preset from the laptop's Stage: unsaved changes ask first (presets.js
+// loadPreset: save, switch without saving, or stay), except while locked: on
+// stage a song change is never held up by a window
+function stageLoad(id) {
+  if (stage.locked || !S.preset.edited) send({ type: 'preset_load', id });
+  else loadPreset(id);
 }
 
 // an arrow key: load the preset in that direction. Presets mode: ← → the
@@ -223,7 +375,7 @@ function stageArrow(key) {
   const tiles = [...$('st-tiles').querySelectorAll('.st-tile.preset')];
   const cur = tiles.find(t => t.dataset.preset === S.preset.id);
   if (key === 'ArrowLeft' || key === 'ArrowRight' || stage.mode !== 'presets' || stage.layout === 'row' || !cur) {
-    stagePreset(fwd ? 1 : -1);                       // (one row: ↑ ↓ as ← →)
+    stagePreset(fwd ? 1 : -1, true);                 // (one row: ↑ ↓ as ← →)
     return;
   }
   const r0 = cur.getBoundingClientRect(), x0 = r0.left + r0.width / 2;
@@ -234,13 +386,16 @@ function stageArrow(key) {
     const c = Math.round(dy) * 1e4 + Math.abs(r.left + r.width / 2 - x0);   // the nearest row first
     if (c < cost) { cost = c; best = t; }
   }
-  if (best) send({ type: 'preset_load', id: best.dataset.preset });
+  if (best) stageLoad(best.dataset.preset);
 }
 
 function onStageTile(e) {
   const t = e.target.closest('.st-tile');
   if (!t) return;
   if (stDragged) { stDragged = false; return; }    // the end of a drag, not a tap
+  if (stKnobDragged || e.target.closest('.stk, .st-eq .vs')) return;   // a knob or slider only turns (the space around them switches)
+  const act = e.target.closest('[data-pact]');
+  if (act) { stagePedalAction(t.dataset.id, act.dataset.pact); return; }
   if (t.dataset.id) {
     const p = S.pedals[t.dataset.id];
     if (!p) return;
@@ -248,7 +403,7 @@ function onStageTile(e) {
     setBypass(p.id, p.bypass);
     renderStageTiles();
   } else if (t.dataset.preset && t.dataset.preset !== S.preset.id) {
-    send({ type: 'preset_load', id: t.dataset.preset });
+    stageLoad(t.dataset.preset);
   }
 }
 
@@ -314,7 +469,10 @@ function stDragStop() {
 function stDragUp(e) { if (stDrag && e.pointerId === stDrag.pointer) stDragStop(); }
 
 // lock: a tap locks; unlocking needs the button held for HOLD_MS (a ring fills)
+// (the click that ends an unlocking hold must not lock it again: a mouse sends one)
+let lockJustOpened = false;
 function lockDown(e) {
+  lockJustOpened = false;
   if (!stage.locked) return;
   e.preventDefault();
   holdStart = performance.now();
@@ -325,7 +483,7 @@ function lockDown(e) {
     if (u < 1) holdRaf = requestAnimationFrame(step);
   };
   holdRaf = requestAnimationFrame(step);
-  holdTimer = setTimeout(() => { holdTimer = null; lockEnd(); setLock(false); }, HOLD_MS);
+  holdTimer = setTimeout(() => { holdTimer = null; lockEnd(); setLock(false); lockJustOpened = true; }, HOLD_MS);
 }
 function lockEnd() {
   if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
@@ -356,6 +514,16 @@ window.addEventListener('DOMContentLoaded', () => {
   tiles.addEventListener('pointermove', stDragMove);
   tiles.addEventListener('pointerup', stDragUp);
   tiles.addEventListener('pointercancel', stDragUp);
+  tiles.addEventListener('pointerdown', stKnobDown);
+  tiles.addEventListener('pointermove', stKnobMove);
+  tiles.addEventListener('pointerup', stKnobUp);
+  tiles.addEventListener('pointercancel', stKnobUp);
+  // a pedal tile is a div: Enter or Space switches it, like a button
+  tiles.addEventListener('keydown', e => {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.st-tile.pedal')) { e.preventDefault(); e.target.click(); }
+  });
+  $('st-revall').onclick = stageRevertAll;
+  $('st-saveall').onclick = stageSaveAll;
   // right-click a preset tile: the preset menu (presets.js); not while locked
   tiles.addEventListener('contextmenu', e => {
     const t = e.target.closest('.st-tile.preset');
@@ -366,8 +534,8 @@ window.addEventListener('DOMContentLoaded', () => {
     stDragStop();
     openPresetMenu(t.dataset.preset, e.clientX, e.clientY, 'stage');
   });
-  $('st-prev').onclick = () => stagePreset(-1);
-  $('st-next').onclick = () => stagePreset(1);
+  $('st-prev').onclick = () => stagePreset(-1, true);
+  $('st-next').onclick = () => stagePreset(1, true);
   // arrow keys: load the Stage preset in that direction (stageArrow), also
   // locked, like the arrows on screen; a held key steps once
   window.addEventListener('keydown', e => {
@@ -382,16 +550,27 @@ window.addEventListener('DOMContentLoaded', () => {
     const i = STAGE_LAYOUTS.findIndex(l => l[0] === stage.layout);
     setSetting('stageLayout', STAGE_LAYOUTS[(i + 1) % STAGE_LAYOUTS.length][0]);   // (kept on the Pi; redraws Stage)
   };
+  $('st-knobs').onclick = () => setSetting('stageKnobs', stage.knobs ? 'off' : 'on');   // (kept on the Pi; redraws Stage)
   for (const b of document.querySelectorAll('#st-mode button')) {
     b.onclick = () => setSetting('stageMode', b.dataset.mode);      // (kept on the Pi; redraws Stage)
   }
   const lock = $('st-lock');
-  lock.addEventListener('click', () => { if (!stage.locked) setLock(true); });
+  lock.addEventListener('click', () => {
+    if (lockJustOpened) { lockJustOpened = false; return; }
+    if (!stage.locked) setLock(true);
+  });
   lock.addEventListener('pointerdown', lockDown);
   for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) lock.addEventListener(ev, lockEnd);
   lock.addEventListener('contextmenu', e => e.preventDefault());   // a long press is not a right-click
   $('st-exit').onclick = () => { location.hash = 'board'; };
   $('st-tunerbtn').onclick = () => openTuner(!tunerOpen);
+  // the tuner opens over any tab (the header's Tuner button, 2026-12-15), so it lives on
+  // the page itself, not inside Stage; Esc closes it
+  document.body.append($('st-tuner'));
+  $('tunerbtn').onclick = () => openTuner(true);
+  window.addEventListener('keydown', e => {            // (first, and only this: not also leaving the full-screen Board)
+    if (e.key === 'Escape' && tunerOpen) { e.preventDefault(); e.stopPropagation(); openTuner(false); }
+  }, true);
   $('tu-close').onclick = () => openTuner(false);
   window.addEventListener('resize', () => { if (view === 'stage') fitStageTiles(); });
   // Safari's own pinch gesture

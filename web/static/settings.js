@@ -16,7 +16,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 const SETTINGS_KEY = 'xupedal.settings';
 const SETTINGS_DEFAULT = { theme: 'dark', size: 'compact', cable: '#FF8A3D', cableW: 2, jack: 'auto', boardBg: 'auto',
-  libFilters: false, stageMode: 'pedals', stageLayout: 'grid', boardMode: 'hand', cpuMeter: 'off',
+  libFilters: false, stageMode: 'pedals', stageLayout: 'grid', stageKnobs: 'on', boardMode: 'hand', cpuMeter: 'off',
   updateCheck: 'on' };
 // (zoom: the Board's zoom, 0.5-2, set with the wheel or a pinch; not in the defaults so an old
 // "size: large" still opens at 135 %)
@@ -213,7 +213,7 @@ function renderAppearance(box) {
   box.querySelector('#set-close').onclick = () => showSettings(false);
   box.querySelector('#set-back').onclick = () => { settingsPage = 'menu'; apOpen = null; renderSettings(); box.querySelector('button').focus(); };
   box.querySelector('#set-reset').onclick = () => {
-    const keep = { libFilters: SETTINGS.libFilters, stageMode: SETTINGS.stageMode, stageLayout: SETTINGS.stageLayout };   // not on this panel
+    const keep = { libFilters: SETTINGS.libFilters, stageMode: SETTINGS.stageMode, stageLayout: SETTINGS.stageLayout, stageKnobs: SETTINGS.stageKnobs };   // not on this panel
     Object.assign(SETTINGS, SETTINGS_DEFAULT, keep);
     send({ type: 'settings', values: SETTINGS });
     settingsChanged();
@@ -379,7 +379,7 @@ function renderAbout(box) {
       <section class="set-sec"><h3>Credits</h3>
         <h4 class="ab-sub">Sounds (not included: you download them)</h4>
         <ul class="ab-cred">${SOUNDS.map(([n, u, w]) => `<li>${u ? ext(u, n) : h(n)}<span>${h(w)}</span></li>`).join('')}</ul>
-        <p class="set-hint">Code written with Claude Code (Anthropic).${a.source ? ` ${ext(a.source + '/blob/main/THIRD_PARTY.md', 'Libraries and their licences ↗')}` : ''}</p>
+        ${a.source ? `<p class="set-hint">${ext(a.source + '/blob/main/THIRD_PARTY.md', 'Libraries and their licences ↗')}</p>` : ''}
         <p class="set-hint">Product names in the pedals' descriptions are trademarks of their owners, who are not associated with Xupedal; they only say which gear was studied or captured.</p>
       </section>
       <section class="set-sec"><h3>Licence</h3>

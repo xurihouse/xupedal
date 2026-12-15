@@ -179,6 +179,19 @@ class Presets:
         self.items[pid]["updated"] = time.time()
         self.write(pid)
 
+    def save_pedal(self, pid, pedal):
+        """Stage's per-pedal Save: write one pedal (knobs, on/off, IR, capture)
+        into the preset, leaving the rest of it as it was saved. False if the
+        preset has no pedal with that id and type (an added pedal: save the
+        whole preset instead)."""
+        for i, q in enumerate(self.items[pid]["board"].get("pedals") or []):
+            if q.get("id") == pedal["id"] and q.get("type") == pedal["type"]:
+                self.items[pid]["board"]["pedals"][i] = dict(pedal, xy=q.get("xy", pedal.get("xy")))
+                self.items[pid]["updated"] = time.time()
+                self.write(pid)
+                return True
+        return False
+
     def rename(self, pid, name):
         name = clean_name(name)
         if not name:

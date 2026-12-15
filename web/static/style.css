@@ -859,6 +859,8 @@ body.stage-on .app > header { display: none; }
 .st-layoutbtn { flex: none; min-height: 60px; }
 .st-layout-ico { display: inline-flex; }
 .st-layout-ico svg { fill: currentColor; }
+.st-knobsbtn[aria-pressed=false] { color: var(--muted); }
+.st-knobsbtn[hidden] { display: none; }
 .st-tile { position: relative; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: 4px;
   padding: 14px 16px; border-radius: 18px; text-align: left; min-width: 0; overflow: hidden;
   background: var(--panel); border: 3px solid var(--cd, var(--border-2)); color: var(--text-2); }
@@ -889,6 +891,64 @@ body.stage-on .app > header { display: none; }
   box-shadow: 0 12px 32px rgba(0,0,0,0.5); transform: scale(1.03); z-index: 2; }
 .st-tiles.reordering, .st-tiles.reordering * { cursor: grabbing !important; }
 .st-empty { color: var(--muted); font-size: 18px; text-align: center; grid-column: 1 / -1; align-self: center; }
+/* knobs on the pedal tiles (laptop and desktop; 2026-12-15): all of the pedal's knobs
+   (the EQ: its sliders), sized by stage.js (fitStageKnobs: --kc columns of --ks px) */
+.st-tile.pedal { --ka: var(--c); --ink: var(--text); }
+.st-tile.pedal.on { --ka: #07090D; --ink: #07090D; }
+:root[data-theme=light] .st-tile.pedal.on { --ka: #FFF7EC; --ink: #FFF7EC; }
+.st-tiles.knobbed .st-tile.pedal { justify-content: flex-start; }
+.st-knobs { flex: 1 1 0; min-height: 0; width: 100%; display: grid; grid-template-columns: repeat(var(--kc, 3), minmax(0, 1fr));
+  align-content: center; justify-items: center; gap: 8px 6px; margin-bottom: 6px; }
+.st-knobs.hide { visibility: hidden; }
+.st-tiles.short .st-knobs { display: none; }
+.stk { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; max-width: 100%; cursor: ns-resize; touch-action: none; }
+.stk svg { display: block; width: var(--ks, 64px); height: var(--ks, 64px); }
+.stk-name { font-size: var(--kfs, 14px); font-weight: 600; line-height: 1.2; color: var(--ink); max-width: 100%;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stk-val { font-family: var(--mono); font-size: calc(var(--kfs, 14px) - 2px); line-height: 1.2; color: var(--ink); opacity: 0.75; white-space: nowrap; }
+.st-knobs.noval .stk-val { display: none; }
+.st-tile.pedal:not(.on) .stk-name { color: var(--muted); }
+/* on a lit tile the knob is drawn in the tile's ink, over the type colour */
+.st-tile.pedal.on .stk svg circle:first-child { stroke: color-mix(in srgb, var(--ink) 24%, transparent); }
+.st-tile.pedal.on .stk svg circle:nth-of-type(3) { fill: color-mix(in srgb, var(--ink) 12%, transparent);
+  stroke: color-mix(in srgb, var(--ink) 40%, transparent); }
+.st-tile.pedal.on .stk svg line.ptr { stroke: var(--ink); }
+/* the EQ: its card sliders, taller, with the small curve behind them */
+.st-eq { display: flex; align-items: center; }
+.st-eq .eq-sliders { width: 100%; }
+.st-eq .vs { cursor: ns-resize; }
+.st-eq .vs-track { height: var(--vsh, 120px); width: 6px; }
+.st-eq .vs-fill { width: 6px; }
+.st-eq .vs-zero, .st-eq .vs-thumb { left: -7px; width: 20px; }
+.st-eq .vs-thumb { height: 12px; margin-top: -6px; }
+.st-eq .vs span { font-size: 12px; color: var(--ink); }
+.st-tile.pedal.on .st-eq .vs-track { background: color-mix(in srgb, var(--ink) 24%, transparent); }
+.st-tile.pedal.on .st-eq .vs-fill { background: var(--ink); }
+.st-tile.pedal.on .st-eq .vs-zero { background: color-mix(in srgb, var(--ink) 50%, transparent); }
+/* locked: the knobs stay where they are */
+.stage.locked .stk, .stage.locked .st-eq .vs { cursor: default; }
+.stage.locked .st-knobs { opacity: 0.8; }
+/* pressing a knob doesn't press the tile */
+.st-tile:active:has(.stk:active, .st-eq .vs:active, .st-pact:active) { transform: none; }
+/* the bottom row: ON / OFF, and Revert / Save when this pedal differs from the preset */
+.st-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 0; margin-top: auto; }
+.st-pact { display: flex; gap: 8px; flex: none; }
+.st-tiles.knobbed.tall .st-foot { min-height: 44px; }   /* tall tiles: the same with or without Revert / Save */
+.st-pbtn { width: 44px; height: 44px; padding: 0; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--panel-2); border: 2px solid currentColor; }
+.st-prev-btn { color: var(--warn); }
+.st-psave-btn { color: var(--chrome); }
+.st-tiles.short .st-pbtn { width: 34px; height: 34px; border-radius: 9px; }
+.st-tiles.short .st-pbtn svg { width: 18px; height: 18px; }
+/* the bar: how many changes, Revert all, Save all (hidden while locked) */
+.st-changed { display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 8px; margin-top: 4px; white-space: nowrap; }
+.st-chgbtn { white-space: nowrap; min-height: 32px; padding: 0 10px; border-radius: 9px; font-size: 13px; font-weight: 600; }
+.st-revall { background: var(--panel); border: 2px solid var(--warn); color: var(--warn); }
+.st-saveall { background: var(--chrome); border: 2px solid var(--chrome); color: var(--on-chrome); }
+/* its room is always kept, so the bar and the tiles never move when it shows (or on Lock) */
+.st-changed { min-height: 32px; }
+.st-changed.off { visibility: hidden; }
+.stage.locked .st-chgbtn { visibility: hidden; }
 /* locked: everything but the tiles, mode, arrows, tuner and the lock itself is inert */
 .stage.locked .st-exit { display: none; }
 .st-lost { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center;
@@ -932,6 +992,11 @@ body.stage-on .app > header { display: none; }
 .st-tunerbtn[aria-pressed=true] { border-color: #3DDC84; color: #3DDC84; }
 .st-tuner { position: absolute; inset: 0; z-index: 4; background: var(--bg); display: flex; flex-direction: column; gap: 12px;
   padding: inherit; --tu: var(--text); }
+/* laptop and desktop: over the whole page, from any tab (above Stage, below dialogs); the phone has its own rule */
+html:not(.phone) body > .st-tuner { position: fixed; z-index: 75;
+  padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  color: var(--text); font-family: 'Space Grotesk', system-ui, sans-serif; }
+.st-tuner button { font-family: inherit; touch-action: manipulation; }
 .st-tuner.ok { --tu: #3DDC84; }
 .st-tuner.flat, .st-tuner.sharp { --tu: var(--chrome); }
 .st-tuner.idle { --tu: var(--dim); }

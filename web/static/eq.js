@@ -41,7 +41,7 @@ const ctlBox = el => (el.querySelector('svg') || el.querySelector('.vs-thumb')).
 // track). It shows the bands without Level (Level has its own slider), so the
 // curve passes through the band thumbs. Redrawn when the Pi sends the new
 // response (while you drag, ~30 times a second).
-function drawEqMini(cv, p) {
+function drawEqMini(cv, p, colour) {     // colour: the curve's (default: the type colour)
   if (!cv || !p.theory || !p.theory.resp) return;
   const [ctx, w, h] = fitCanvas(cv);
   ctx.clearRect(0, 0, w, h);
@@ -66,7 +66,7 @@ function drawEqMini(cv, p) {
     const a = cols[i], b = cols[i + 1];
     return a.x + (lf - a.lf) / (b.lf - a.lf) * (b.x - a.x);
   };
-  const level = p.values[EQ_LEVEL] || 0, c = typeOf(p.kind)[0];
+  const level = p.values[EQ_LEVEL] || 0, c = colour || typeOf(p.kind)[0];
   ctx.save();
   ctx.beginPath(); ctx.rect(0, 0, right, h); ctx.clip();
   ctx.strokeStyle = C.border2; ctx.lineWidth = 1;   // 0 dB

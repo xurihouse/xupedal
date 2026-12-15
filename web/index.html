@@ -42,7 +42,7 @@
     <span>max <b id="cbmax">–</b></span>
     <span>dropouts <b id="drops">0</b></span>
     <span class="live" id="live"><i></i><span id="livetext">connecting</span></span>
-    <span class="tunertag" id="tunertag" hidden title="A tuner is open (Stage): the output is muted">tuner on · muted</span>
+    <span class="tunertag" id="tunertag" hidden title="A tuner is open (here, on Stage or on another device): the output is muted">tuner on · muted</span>
     <button class="btn-mini-ico" id="fullscreen" hidden aria-pressed="false" aria-label="Full screen" title="Full screen (Esc leaves)"><svg class="ico fs-enter" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="ico fs-leave" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button class="btn-mini-ico" id="setbtn" aria-haspopup="menu" aria-expanded="false" aria-controls="setpanel" aria-label="Settings" title="Settings"><svg class="ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6a3.6 3.6 0 1 1 0-7.2 3.6 3.6 0 0 1 0 7.2z"/></svg></button>
     <a href="/logout" id="logout" hidden>log out</a>
@@ -60,6 +60,7 @@
       <button class="pl-btn pl-loop" id="loop" aria-pressed="true" aria-label="Loop" title="Loop: play the riff again at the end"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/></svg></button>
     </div>
     <span class="tp-gap"></span>
+    <button class="btn-mini-ico" id="tunerbtn" aria-label="Tuner" title="Tuner (mutes the output while open)"><svg class="ico" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M4 18a8 8 0 0 1 16 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M12 18l4-7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="18" r="2" fill="currentColor"/></svg></button>
     <div class="tp-out" role="group" aria-label="Where you hear the sound">
       <button class="btn-test tp-iface" id="iface" aria-pressed="true" hidden title="The audio interface's output: on or off (its own knob sets the level)"><i class="tp-dot" aria-hidden="true"></i><span>Interface</span></button>
       <div class="tp-spk">
@@ -337,10 +338,12 @@
       <button data-mode="pedals" aria-pressed="true">Pedals</button><button data-mode="presets" aria-pressed="false">Presets</button>
     </div>
     <button class="st-btn st-layoutbtn" id="st-layout"><span class="st-layout-ico" id="st-layout-ico" aria-hidden="true"></span><span id="st-layout-txt">Grid</span></button>
+    <button class="st-btn st-layoutbtn st-knobsbtn" id="st-knobs" aria-pressed="true" title="Show or hide the knobs on the pedal tiles"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6.3 17.7A8 8 0 1 1 17.7 17.7"/><path d="M12 12l3.5-3.5"/></svg><span>Knobs</span></button>
     <div class="st-preset">
       <button class="st-arrow" id="st-prev" aria-label="Previous preset">‹</button>
       <div class="st-pname"><span class="st-num" id="st-num">PRESET</span><span class="st-name" id="st-name">–</span>
-        <span class="st-changed" id="st-changed" hidden>changed on stage</span></div>
+        <span class="st-changed off" id="st-changed"><span id="st-chg-txt">changed on stage</span>
+          <button class="st-chgbtn st-revall" id="st-revall">Revert all</button><button class="st-chgbtn st-saveall" id="st-saveall">Save all</button></span></div>
       <button class="st-arrow" id="st-next" aria-label="Next preset">›</button>
     </div>
   </div>
