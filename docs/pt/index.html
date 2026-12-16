@@ -1,0 +1,229 @@
+<!doctype html>
+<!-- SPDX-FileCopyrightText: 2026 Ramon Rocha Moreira
+     SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xupedal: uma pedaleira de guitarra no seu computador</title>
+<meta name="description" content="O Xupedal transforma seu computador (um Raspberry Pi 5 ou um PC com Windows) e uma interface de áudio USB numa pedaleira de guitarra: engine em C++, efeitos próprios, capturas neurais e IRs de cab, qualquer captura NAM como pedal, controlado pelo computador ou, no Pi, também pelo celular. Software livre (GPL-3.0).">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://xupedal.com/pt/">
+<meta property="og:site_name" content="Xupedal">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="Xupedal: uma pedaleira de guitarra no seu computador">
+<meta property="og:description" content="Monte seu pedalboard pelo celular ou notebook. Qualquer captura NAM vira um pedal. Grátis e de código aberto.">
+<meta property="og:image" content="https://xupedal.com/media/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Xupedal: uma pedaleira de guitarra no seu computador, no notebook e no celular">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#07090D">
+<link rel="icon" href="../media/icon.png">
+<link rel="stylesheet" href="../site.css">
+<link rel="alternate" hreflang="en" href="https://xupedal.com/">
+<link rel="alternate" hreflang="pt-BR" href="https://xupedal.com/pt/">
+<link rel="alternate" hreflang="x-default" href="https://xupedal.com/">
+</head>
+<body>
+
+<header class="top">
+  <a class="logo" href="#">XUPEDAL</a>
+  <nav>
+    <a href="#captures">Capturas</a>
+    <a href="#features">Recursos</a>
+    <a href="#download">Windows</a>
+    <a href="#install">Instalar</a>
+  </nav>
+  <div class="top-r">
+    <span class="lang"><a href="../" data-lang="en" lang="en">EN</a><b>PT</b></span>
+    <span class="mono dim">v0.2.3 · GPL-3.0</span>
+    <a class="btn" href="https://github.com/xurihouse/xupedal">Código ↗</a>
+  </div>
+</header>
+
+<main>
+
+<section class="hero wrap">
+  <p class="eyebrow">Raspberry Pi 5 · Windows · 48 kHz · código aberto</p>
+  <h1>Uma pedaleira de guitarra no seu computador</h1>
+  <p class="lead">Plugue a guitarra, monte um pedalboard pelo celular ou notebook e carregue qualquer captura NAM como pedal.
+    Roda num Raspberry Pi&nbsp;5 ou no Windows, com uma engine em C++ a 48&nbsp;kHz e blocos de 1,3&nbsp;ms.</p>
+  <div class="cta">
+    <a class="btn btn-on" href="#install">Instalar</a>
+    <a class="btn" href="#download">Windows (beta)</a>
+    <a class="btn" href="https://github.com/xurihouse/xupedal">Código-fonte ↗</a>
+    <ul class="soon">
+      <li>O app, por enquanto, está em inglês</li>
+    </ul>
+  </div>
+  <img class="hero-img" src="../media/board-pt.png" width="2315" height="1150"
+       alt="Xupedal no notebook (o Board: pedais ligados por cabos) e no celular (o mesmo board como lista)">
+</section>
+
+<section class="wrap" id="captures">
+  <div class="panel captures">
+    <div class="cap-text">
+      <p class="eyebrow"><span class="tag tag-user">USER</span> Traga suas próprias capturas</p>
+      <h2>Qualquer captura NAM vira um pedal</h2>
+      <p>Capturas do Neural Amp Modeler de pedais e amplificadores (suas, ou uma das muitas gratuitas no
+        <a href="https://www.tone3000.com">TONE3000</a>) viram pedais no seu board, direto no app.</p>
+      <ol class="steps">
+        <li><b>Envie</b> um arquivo <code>.nam</code>: Library → New pedal…</li>
+        <li><b>Dê um nome</b>, e ele aparece na Library como qualquer pedal de fábrica.</li>
+        <li><b>Adicione variações:</b> mais capturas do mesmo equipamento (drive baixo, drive alto…).</li>
+        <li><b>Escolha com um knob</b> no pedal, de duas a seis posições.</li>
+      </ol>
+      <p class="note">O Pi confere cada arquivo antes: 48&nbsp;kHz, som limpo, leve o bastante para tempo real.</p>
+    </div>
+    <img class="cap-img" src="../media/captures.png" alt="Criando um pedal a partir de capturas enviadas">
+  </div>
+</section>
+
+<section class="wrap" id="video">
+  <p class="eyebrow">Veja funcionando</p>
+  <div class="panel video">
+    <video src="../media/xupedal.mp4" poster="../media/xupedal-poster.jpg" autoplay muted loop playsinline></video>
+  </div>
+</section>
+
+<section class="wrap" id="features">
+  <p class="eyebrow">O que tem dentro</p>
+  <h2>Um board de verdade, em qualquer tela</h2>
+  <div class="cards">
+    <article class="card" style="--k:#FF8A3D">
+      <p class="kind">BOARD</p><h3>Ligue como num board de verdade</h3>
+      <p>Arraste os pedais para onde quiser, ligue-os com cabos, ative e desative. O sinal segue os cabos.</p>
+    </article>
+    <article class="card" style="--k:#2DD4BF">
+      <p class="kind">FILTER <span class="tag">THEORY</span></p><h3>Veja o que cada efeito faz</h3>
+      <p>Cada pedal tem sua própria tela: a curva de EQ, a onda entrando e saindo, o espectro e como o efeito funciona.</p>
+    </article>
+    <article class="card" style="--k:#C8956B">
+      <p class="kind">AMP &amp; CAB <span class="tag">CAPTURE</span></p><h3>Capturas neurais integradas</h3>
+      <p>Green Screamer, Horse OD, Rodent e Brit 800: capturas de pedais clássicos e de um amplificador britânico, tocadas pelo NeuralAmpModelerCore. Cada uma roda em Full ou Lite, para poupar CPU.</p>
+    </article>
+    <article class="card" style="--k:#E3CFA6">
+      <p class="kind">CAB</p><h3>Impulse responses de cab</h3>
+      <p>Um cab 4x12 de verdade, por centenas de microfones e posições (God's Cab), com convolução rápida.</p>
+    </article>
+    <article class="card" style="--k:#F5D547">
+      <p class="kind">STAGE</p><h3>Presets e uma tela de palco</h3>
+      <p>Salve boards como presets e coloque os favoritos no Stage: botões grandes, trava, afinador, feito para tocar ao vivo.</p>
+    </article>
+    <article class="card" style="--k:#A78BFA">
+      <p class="kind">PHONE</p><h3>Feito para o celular também</h3>
+      <p>Um layout completo para celular, também como app na Tela de Início: o board como lista, cada knob ao alcance do dedo.</p>
+    </article>
+    <article class="card" style="--k:#3DDC84">
+      <p class="kind">CPU</p><h3>Conhece os limites do Pi</h3>
+      <p>Cada efeito e captura é cronometrado no seu Pi; um medidor mostra a carga e barra um board antes que ele comece a estalar.</p>
+    </article>
+    <article class="card" style="--k:#4DA3FF">
+      <p class="kind">20 EFEITOS</p><h3>E os clássicos</h3>
+      <p>Boost, compressor, overdrive, Japanese Drive, distorção, fuzz, EQ, chorus, flanger, phaser, vibrato, tremolo, delay, reverb, cab sim.</p>
+    </article>
+  </div>
+</section>
+
+<section class="wrap" id="download">
+  <p class="eyebrow">Windows · beta</p>
+  <h2>Também no Windows</h2>
+  <p class="lead">Os mesmos pedais, presets e telas do Pi, numa janela no seu PC, pela sua interface de áudio.</p>
+  <div class="two">
+    <div class="panel">
+      <p class="eyebrow">Download</p>
+      <p><a class="btn btn-on" href="https://github.com/xurihouse/xupedal/releases/download/v0.2.3/Xupedal-Setup-0.2.3.exe">Baixar para Windows</a></p>
+      <p class="note">Windows 10 ou 11, 64 bits · grátis · não precisa de permissão de administrador</p>
+      <ol class="steps">
+        <li>O beta ainda não tem assinatura digital, então o Windows avisa duas vezes na primeira vez: no navegador, abra o menu do download (…) e escolha <b>Manter</b>.</li>
+        <li>Ao abrir, aparece "O Windows protegeu o computador": clique em <b>Mais informações</b> e depois em <b>Executar assim mesmo</b>.</li>
+        <li>Abra o Xupedal, escolha sua interface em Settings → Devices e toque.</li>
+      </ol>
+    </div>
+    <div class="panel">
+      <p class="eyebrow">Qual interface de áudio funciona</p>
+      <ul class="need">
+        <li><b>Com driver ASIO: funciona bem.</b> A maioria das interfaces feitas para música tem um (Focusrite, Behringer UMC, Steinberg, Audient, PreSonus, MOTU, RME, ...). Instale pelo site do fabricante; numa Focusrite Scarlett o Xupedal leva 3,9&nbsp;ms na entrada e 3,9&nbsp;ms na saída.</li>
+        <li><b>Sem driver ASIO: lento demais.</b> Cabos USB de guitarra, headsets e interfaces baratas só têm o áudio do Windows, de 20 a 50&nbsp;ms. Um driver genérico gratuito, como ASIO4ALL ou FlexASIO, costuma ajudar.</li>
+        <li>Em Settings → Devices, escolha a opção marcada <b>low latency</b>.</li>
+      </ul>
+      <p class="note">Tamanho do buffer, dividir a interface com outros programas e mais:
+        <a href="https://github.com/xurihouse/xupedal#windows-beta">o guia do Windows ↗</a> (em inglês)</p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap" id="install">
+  <div class="two">
+    <div class="panel">
+      <p class="eyebrow">Raspberry Pi · o que você precisa</p>
+      <ul class="need">
+        <li><b>Raspberry Pi 5</b> com Raspberry Pi OS 64 bits (bookworm), no seu Wi-Fi</li>
+        <li><b>Interface de áudio USB</b> com entrada de instrumento (testadas: Focusrite Scarlett Solo 3ª geração, 16i16 4ª geração)</li>
+        <li><b>Fones de ouvido</b>, ou um amplificador ou monitores na saída</li>
+        <li>Opcional: capturas NAM e os IRs gratuitos do God's Cab (o guia diz onde)</li>
+      </ul>
+    </div>
+    <div class="panel">
+      <p class="eyebrow">Raspberry Pi · instalação</p>
+      <ol class="steps">
+        <li>No Pi, num terminal:
+<pre><code>git clone https://github.com/xurihouse/xupedal ~/xupedal
+cd ~/xupedal
+sh deploy/install.sh</code></pre></li>
+        <li>No celular ou notebook, abra <code>http://raspberrypi.local:8000</code></li>
+        <li>Escolha sua interface em Settings → Devices e toque.</li>
+      </ol>
+      <p class="note">Capturas, IRs, atualizações e solução de problemas:
+        <a href="https://github.com/xurihouse/xupedal#readme">o guia completo de instalação ↗</a> (em inglês)</p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap" id="contact">
+  <p class="eyebrow">Contato</p>
+  <h2>Fale comigo</h2>
+  <div class="three">
+    <div class="panel">
+      <p class="eyebrow">E-mail</p>
+      <p><a class="mail" data-u="hello" data-d="xupedal.com">hello [arroba] xupedal [ponto] com</a></p>
+      <p class="note">Dúvidas, ideias ou só para dar um oi. Pode escrever em português.</p>
+    </div>
+    <div class="panel">
+      <p class="eyebrow">Instagram</p>
+      <p><a href="https://www.instagram.com/xupedal/">@xupedal ↗</a></p>
+      <p class="note">Vídeos, sons e novidades.</p>
+    </div>
+    <div class="panel">
+      <p class="eyebrow">Problemas e pedidos</p>
+      <p><a href="https://github.com/xurihouse/xupedal/issues">GitHub Issues ↗</a></p>
+      <p class="note">Algo não funciona ou falta uma função no app? Conte por aqui (é preciso ter uma conta no GitHub).</p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="wrap foot">
+  <span class="logo small">XUPEDAL</span>
+  <span>© 2026 Ramon Rocha Moreira · <a href="https://github.com/xurihouse/xupedal/blob/main/LICENSE">GPL-3.0-or-later</a>
+    · <a href="https://github.com/xurihouse/xupedal/blob/main/THIRD_PARTY.md">Créditos</a>
+    · <a href="https://github.com/xurihouse/xupedal/blob/main/CHANGELOG.md">Novidades</a>
+    · <a href="#contact">Contato</a>
+    · <a href="https://github.com/xurihouse/xupedal">Código</a></span>
+</footer>
+<script>
+  for (const a of document.querySelectorAll('a[data-lang]')) a.addEventListener('click', () => { try { localStorage.setItem('lang', a.dataset.lang); } catch (e) {} });
+  // o endereço é montado aqui, para não ficar no texto da página para robôs simples
+  for (const a of document.querySelectorAll('a.mail')) {
+    const m = a.dataset.u + '@' + a.dataset.d;
+    a.href = 'mailto:' + m; a.textContent = m;
+  }
+</script>
+<!-- visit counts (GoatCounter: no cookies, no personal data; dashboard private).
+     count.js doesn't count localhost or file:// previews. -->
+<script data-goatcounter="https://xupedal.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+
+</body>
+</html>

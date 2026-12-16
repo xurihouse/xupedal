@@ -5,21 +5,31 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Xupedal: an embedded multi-effects rig on a Raspberry Pi 5</title>
-<meta name="description" content="Xupedal turns a Raspberry Pi 5 and a USB audio interface into a guitar multi-effects rig: a C++ engine, built-in effects, neural captures and cabinet IRs, any NAM capture as a pedal, played from a browser on your laptop or phone. Free software (GPL-3.0).">
+<title>Xupedal: a guitar multi-effects rig on your computer</title>
+<meta name="description" content="Xupedal turns your computer (a Raspberry Pi 5 or a Windows PC) and a USB audio interface into a guitar multi-effects rig: a C++ engine, built-in effects, neural captures and cabinet IRs, any NAM capture as a pedal, played from your computer, or from your phone on the Pi. Free software (GPL-3.0).">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://xupedal.com/">
 <meta property="og:site_name" content="Xupedal">
-<meta property="og:title" content="Xupedal: an embedded multi-effects rig on a Raspberry Pi 5">
+<meta property="og:title" content="Xupedal: a guitar multi-effects rig on your computer">
 <meta property="og:description" content="Build your pedalboard from your phone or laptop. Any NAM capture becomes a pedal. Free and open source.">
 <meta property="og:image" content="https://xupedal.com/media/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Xupedal: an embedded multi-effects rig on a Raspberry Pi 5, on a laptop and a phone">
+<meta property="og:image:alt" content="Xupedal: a guitar multi-effects rig on your computer, on a laptop and a phone">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#07090D">
 <link rel="icon" href="media/icon.png">
 <link rel="stylesheet" href="site.css">
+<link rel="alternate" hreflang="en" href="https://xupedal.com/">
+<link rel="alternate" hreflang="pt-BR" href="https://xupedal.com/pt/">
+<link rel="alternate" hreflang="x-default" href="https://xupedal.com/">
+<script>
+  // first visit with a Portuguese browser: the Portuguese page (a choice made with EN / PT is remembered)
+  (function () { try {
+    var c = localStorage.getItem('lang'), l = (navigator.languages && navigator.languages[0]) || navigator.language || '';
+    if (c === 'pt' || (!c && /^pt\b/i.test(l))) location.replace('pt/' + location.hash);
+  } catch (e) {} })();
+</script>
 </head>
 <body>
 
@@ -32,6 +42,7 @@
     <a href="#install">Install</a>
   </nav>
   <div class="top-r">
+    <span class="lang"><b>EN</b><a href="pt/" data-lang="pt" lang="pt">PT</a></span>
     <span class="mono dim">v0.2.3 · GPL-3.0</span>
     <a class="btn" href="https://github.com/xurihouse/xupedal">Source ↗</a>
   </div>
@@ -40,16 +51,16 @@
 <main>
 
 <section class="hero wrap">
-  <p class="eyebrow">Raspberry Pi 5 · 48 kHz · 64-sample blocks · open source</p>
-  <h1>An embedded multi-effects rig on a Raspberry Pi&nbsp;5</h1>
+  <p class="eyebrow">Raspberry Pi 5 · Windows · 48 kHz · open source</p>
+  <h1>A guitar multi-effects rig on your computer</h1>
   <p class="lead">Plug in your guitar, build a pedalboard from your phone or laptop, and load any NAM capture as a pedal.
-    The audio runs in a C++ engine on the Pi at 48&nbsp;kHz with 1.3&nbsp;ms blocks.</p>
+    It runs on a Raspberry Pi&nbsp;5 or on Windows, with a C++ engine at 48&nbsp;kHz and 1.3&nbsp;ms blocks.</p>
   <div class="cta">
     <a class="btn btn-on" href="#install">Install it</a>
     <a class="btn" href="#download">Windows (beta)</a>
     <a class="btn" href="https://github.com/xurihouse/xupedal">Source code ↗</a>
     <ul class="soon">
-      <li lang="pt"><b>EM BREVE</b> Disponível em Português</li>
+      <li lang="pt"><a href="pt/" data-lang="pt">Disponível em Português →</a></li>
     </ul>
   </div>
   <img class="hero-img" src="media/board.png" width="2315" height="1150"
@@ -62,7 +73,7 @@
       <p class="eyebrow"><span class="tag tag-user">USER</span> Bring your own captures</p>
       <h2>Any NAM capture becomes a pedal</h2>
       <p>Neural Amp Modeler captures of pedals and amps (your own, or one of the many free ones on
-        <a href="https://www.tone3000.com">TONE3000</a>) turn into pedals on your board, right from the browser.</p>
+        <a href="https://www.tone3000.com">TONE3000</a>) turn into pedals on your board, right in the app.</p>
       <ol class="steps">
         <li><b>Upload</b> a <code>.nam</code> file: Library → New pedal…</li>
         <li><b>Name it</b>, and it's in the Library like any built-in pedal.</li>
@@ -84,7 +95,7 @@
 
 <section class="wrap" id="features">
   <p class="eyebrow">What's inside</p>
-  <h2>A real board, in a browser</h2>
+  <h2>A real board, on any screen</h2>
   <div class="cards">
     <article class="card" style="--k:#FF8A3D">
       <p class="kind">BOARD</p><h3>Patch it like a real board</h3>
@@ -124,7 +135,7 @@
 <section class="wrap" id="download">
   <p class="eyebrow">Windows · beta</p>
   <h2>Also on Windows</h2>
-  <p class="lead">The same pedals, presets and pages as on the Pi, in a window on your PC, through your audio interface.</p>
+  <p class="lead">The same pedals, presets and screens as on the Pi, in a window on your PC, through your audio interface.</p>
   <div class="two">
     <div class="panel">
       <p class="eyebrow">Download</p>
@@ -209,12 +220,16 @@ sh deploy/install.sh</code></pre></li>
     · <a href="https://github.com/xurihouse/xupedal">Source</a></span>
 </footer>
 <script>
+  for (const a of document.querySelectorAll('a[data-lang]')) a.addEventListener('click', () => { try { localStorage.setItem('lang', a.dataset.lang); } catch (e) {} });
   // the address is put together here, so it isn't in the page's text for simple bots
   for (const a of document.querySelectorAll('a.mail')) {
     const m = a.dataset.u + '@' + a.dataset.d;
     a.href = 'mailto:' + m; a.textContent = m;
   }
 </script>
+<!-- visit counts (GoatCounter: no cookies, no personal data; dashboard private).
+     count.js doesn't count localhost or file:// previews. -->
+<script data-goatcounter="https://xupedal.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 
 </body>
 </html>

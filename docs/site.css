@@ -52,6 +52,13 @@ h3 { font-size: 19px; margin: 4px 0 8px; }
 .logo.small { font-size: 15px; }
 .top nav { display: flex; gap: 22px; }
 .top nav a { color: var(--text-2); font-size: 14px; }
+/* EN / PT switch in the top bar */
+.lang { display: inline-flex; border: 1px solid var(--border-2); border-radius: 6px; overflow: hidden; font-family: var(--mono); font-size: 12px; }
+.lang b, .lang a { padding: 3px 8px; line-height: 1.4; }
+.lang b { background: var(--panel-2); color: var(--text); font-weight: 500; }
+.lang a { color: var(--muted); }
+.lang a:hover { color: var(--text); text-decoration: none; }
+.soon li a { color: var(--text-2); }
 .top-r { margin-left: auto; display: flex; align-items: center; gap: 16px; }
 
 /* buttons, like the app's (outlined; "on" = the orange Save) */

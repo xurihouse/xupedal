@@ -3,6 +3,11 @@
 What changed in each release of Xupedal, newest first. Versions follow the
 `VERSION` file; the app shows it in Settings → About.
 
+## Website – 2026-12-16
+
+- In Portuguese too, at xupedal.com/pt/.
+- A new headline: a guitar multi-effects rig on your computer.
+
 ## 0.2.3 – 2026-12-15
 
 - Stage on laptop and desktop: every pedal's knobs and EQ sliders, turnable.
